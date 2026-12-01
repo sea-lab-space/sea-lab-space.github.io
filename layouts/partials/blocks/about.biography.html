@@ -61,7 +61,7 @@
       </div>
 
       <ul class="network-icon" aria-hidden="true">
-        {{ range $person.social }}
+        {{ range partial "functions/public_social.html" $person.social }}
         {{ $pack := or .icon_pack "fas" }}
         {{ $pack_prefix := $pack }}
         {{ if in (slice "fab" "fas" "far" "fal") $pack }}
