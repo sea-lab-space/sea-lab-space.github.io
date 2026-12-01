@@ -1,5 +1,5 @@
 ---
-title: Learning Behavioral Signals from Encrypted Smartphone Network Traffic
+title: 'From Packets to Patterns: Interpreting Encrypted Network Traffic as Longitudinal Behavioral Signals'
 authors:
 - Rameen Mahmood
 - Omar El Shahawy
