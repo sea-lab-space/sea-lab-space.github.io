@@ -46,7 +46,7 @@ sections:
 
         ### Visiting Role / General Opportunities
 
-        We always welcome undergraduate and graduate students from diverse background. Visiting roles can be either in-person or remote. If you are interested in joining us as a master's, undergraduate, or high school researcher, please fill out <u>[this form](https://forms.gle/zfHRzEqR9USm3sXV8)</u>!
+        We always welcome undergraduate and graduate students from diverse backgrounds. Visiting roles can be either in-person or remote. If you are interested in joining us as a master's, undergraduate, or high school researcher, please fill out <u>[this form](https://forms.gle/zfHRzEqR9USm3sXV8)</u>!
 
         <br />
 
@@ -64,7 +64,7 @@ sections:
 
         #### Q: What's the best way to learn about current projects in SEA Lab?
 
-        A: We regularly update our <u>[Research](/research/)</u> and <u>[Publication](/publication/)</u> pages, where you can find the latest work from the lab. You are also welcomed to reach out to any of our members if you are curious to learn more about specific projects—they are always happy to share!
+        A: We regularly update our <u>[Research](/research/)</u> and <u>[Publication](/publication/)</u> pages, where you can find the latest work from the lab. You are also welcome to reach out to any of our members if you are curious to learn more about specific projects—they are always happy to share!
 
         #### Q: What kind of support or mentorship can I expect as a SEA Lab member?
 
@@ -72,11 +72,11 @@ sections:
 
         #### Q: What opportunities are there for collaboration within SEA Lab and across other labs?
 
-        A: Collaboration is an essential skill for researchers. We encourage (while not enforce) collaboration within the team and across other labs. Feel free to reach out to anyone for potential collaboration, whether it's joining their projects or inviting them to join yours.
+        A: Collaboration is an essential skill for researchers. We encourage (but do not require) collaboration within the team and across other labs. Feel free to reach out to anyone for potential collaboration, whether it's joining their projects or inviting them to join yours.
 
         #### Q: What's the vibe working in SEA Lab?
 
-        A: We love what we do. We are dedicated to make real-world impacts. We only do high-quality research and build great stuff. And yes, we may work hard, but we play harder.
+        A: We love what we do. We are dedicated to making real-world impact. We only do high-quality research and build great stuff. And yes, we may work hard, but we play harder.
 
         #### Q: How does compensation work for SEA Lab members?
 
