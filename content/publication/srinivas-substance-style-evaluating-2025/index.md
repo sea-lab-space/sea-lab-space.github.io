@@ -5,7 +5,7 @@ authors:
 - Xuhai Xu
 - Xin Liu
 - Kumar Ayush
-- Isaac Galatzer-Levy
+- Isaac R. Galatzer-Levy
 - Shwetak Patel
 - Daniel McDuff
 - Tim Althoff

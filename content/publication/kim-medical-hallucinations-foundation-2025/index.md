@@ -18,7 +18,7 @@ authors:
 - Wonjin Yoon
 - Maarten Sap
 - Yulia Tsvetkov
-- Paul Liang
+- Paul Pu Liang
 - Xuhai Xu
 - Xin Liu
 - Daniel McDuff

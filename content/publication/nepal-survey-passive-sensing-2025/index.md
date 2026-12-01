@@ -1,8 +1,8 @@
 ---
 title: A Survey of Passive Sensing for Workplace Wellbeing and Productivity
 authors:
-- Subigya K. Nepal
-- Gonzalo J. Martinez
+- Subigya Nepal
+- Gonzalo Martinez
 - Arvind Pillai
 - Koustuv Saha
 - Shayan Mirjafari
@@ -10,9 +10,9 @@ authors:
 - Xuhai Xu
 - Pino G. Audia
 - Munmun De Choudhury
-- Anind K. Dey
+- Anind K Dey
 - Aaron Striegel
-- Andrew T. Campbell
+- Andrew Campbell
 date: '2025-06-01'
 publishDate: '2026-05-17T03:19:46.644105Z'
 publication_types:

@@ -8,7 +8,7 @@ authors:
 - David C. Mohr
 - Anna R. Van Meter
 - Julia C. Tartaglia
-- Nicholas C. Jacobson
+- Nicholas Jacobson
 - Fei Wang
 - Deborah Estrin
 - Tanzeem Choudhury

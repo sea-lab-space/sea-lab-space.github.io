@@ -1,7 +1,7 @@
 ---
 title: Public Perceptions of Timeliness for AI Use and Human Oversight
 authors:
-- Natalie C. Benda
+- Natalie C Benda
 - Uday Suresh
 - Afra Shamnath
 - Isabella Buitron

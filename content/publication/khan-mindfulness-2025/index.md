@@ -3,7 +3,7 @@ title: 'Mindfulness meditation and respiration: Accelerometer-based respiration 
   and mindfulness progress estimation to enhance app engagement and mindfulness skills'
 authors:
 - Mohammad Nur Hossain Khan
-- David Creswell
+- J David Creswell
 - Jordan Albert
 - Patrick O'Connell
 - Shawn Fallon

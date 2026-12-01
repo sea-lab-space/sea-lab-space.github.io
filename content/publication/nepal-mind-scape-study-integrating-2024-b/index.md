@@ -11,14 +11,14 @@ authors:
 - Eunsol Soul Choi
 - Xuhai Xu
 - Joanna Kuc
-- Jeremy F. Huckins
+- Jeremy F Huckins
 - Jason Holden
 - Sarah M. Preum
 - Colin Depp
 - Nicholas Jacobson
-- Mary P. Czerwinski
+- Mary P Czerwinski
 - Eric Granholm
-- Andrew T. Campbell
+- Andrew Campbell
 date: '2024-11-01'
 publishDate: '2026-05-17T03:19:46.641711Z'
 publication_types:
