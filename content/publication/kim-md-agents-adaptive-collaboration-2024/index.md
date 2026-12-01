@@ -20,6 +20,8 @@ publication_short: '*NeurIPS*'
 links:
 - name: URL
   url: https://github.com/mitmedialab/MDAgents
+aliases:
+- /publication/kim-adaptive-2024/
 directions:
   - personal-health-agents
   - clinician-ai-collaboration
