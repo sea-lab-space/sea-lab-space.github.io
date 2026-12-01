@@ -6,8 +6,8 @@ authors:
 - Afra Shamnath
 - Jarrott Mayfield
 - Xuhai Xu
-- David Slotwiner
-- Natalie Benda
+- David J. Slotwiner
+- Natalie C Benda
 date: '2026-01-01'
 publishDate: '2026-11-25T06:51:07.847350Z'
 publication_types:

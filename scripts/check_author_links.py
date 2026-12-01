@@ -17,6 +17,10 @@ Checks:
          match as written (e.g. "Millie (Mengyuan) Wu"), or
        - it is a known alias of a member in the name sheet
          (e.g. "Millie Wu" for millie-mengyuan-wu).
+  4. Every co-author string is written the way the name sheet spells it. A
+     co-author written two ways gets two author pages, each with only part of
+     their papers (e.g. "Hae W. Park" and "Hae Won Park"). If a paper uses an
+     Alias from the sheet, the check asks for the sheet's Full Name instead.
 
 Run from the repo root:  python scripts/check_author_links.py
 """
@@ -97,18 +101,22 @@ def main():
                 )
             claimed[a] = d.name
 
-    # alias sheet: alias -> member folder
+    # alias sheet: alias -> member folder, and alias -> co-author Full Name
     alias_to_folder = {}
+    alias_to_coauthor = {}
     if SHEET.exists():
         with SHEET.open(encoding="utf-8-sig", newline="") as fh:
             for row in csv.DictReader(fh):
-                folder = strict_key(row.get("Full Name", ""))
-                if folder not in folders:
-                    continue
+                full_name = (row.get("Full Name") or "").strip()
+                folder = strict_key(full_name)
                 for alias in (row.get("Alias") or "").split(";"):
                     alias = alias.strip()
-                    if alias:
+                    if not alias:
+                        continue
+                    if folder in folders:
                         alias_to_folder[flip(alias).lower()] = folder
+                    elif full_name:
+                        alias_to_coauthor[flip(alias).lower()] = full_name
 
     near_miss = {loose_key(f.replace("-", " ")): f for f in folders}
 
@@ -130,6 +138,15 @@ def main():
                     f"content/authors/{target}/. Write it as '{good}' "
                     f"(and use the same form in sea-lab-publication.bib)."
                 )
+                continue
+            # 4: co-authors
+            full_name = alias_to_coauthor.get(flip(name).lower())
+            if full_name and full_name != name:
+                errors.append(
+                    f"{where}: co-author '{name}' is an alias of "
+                    f"'{full_name}' in the name sheet. Write it as "
+                    f"'{full_name}' so all their papers stay on one author page."
+                )
 
     if errors:
         print("Author link check failed:\n")
@@ -137,7 +154,9 @@ def main():
             print("  - " + e)
         print(
             "\nRule: a member's folder name, their profile 'slug', and the "
-            "author string on every paper must all be the same name. "
+            "author string on every paper must all be the same name, and a "
+            "co-author must be written as the name sheet's Full Name "
+            "(processing/Lab Collaboration Track Record - Person-Pub.csv). "
             "See 'Add A New Lab Member' in README.md."
         )
         return 1

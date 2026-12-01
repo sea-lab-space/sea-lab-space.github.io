@@ -1,7 +1,7 @@
 ---
 title: The Anatomy of a Personal Health Agent
 authors:
-- A. Ali Heydari
+- A Ali Heydari
 - Ken Gu
 - Vidya Srinivas
 - Hong Yu
@@ -11,13 +11,13 @@ authors:
 - Qian He
 - Hamid Palangi
 - Nova Hammerquist
-- Ahmed A. Metwally
+- Ahmed A Metwally
 - Brent Winslow
 - Yubin Kim
 - Kumar Ayush
 - Yuzhe Yang
 - Girish Narayanswamy
-- Maxwell A. Xu
+- Maxwell A Xu
 - Jake Garrison
 - Amy Armento Lee
 - Jenny Vafeiadou

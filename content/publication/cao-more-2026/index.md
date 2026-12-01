@@ -6,7 +6,7 @@ authors:
 - Yishu Ji
 - Yue Fu
 - Sahiti Dharmavaram
-- Meghan Turchioe
+- Meghan Reading Turchioe
 - Natalie C Benda
 - Lena Mamykina
 - Yuling Sun

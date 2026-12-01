@@ -21,7 +21,7 @@ PersonID,Full Name,Last Name,First Name,Institution,Current Email,Institution Hi
 20,Tousif Ahmed,Ahmed,Tousif,Samsung,,,,,"Ahmed, Tousif",2022,2022-07-01
 21,Tim Althoff,Althoff,Tim,University of Washington,,,,,"Althoff, Tim",2023,2022-11-28
 22,Sheldon Cohen,Cohen,Sheldon,Carnegie Mellon University,,,,,"Cohen, Sheldon",2023,2023-02-21
-23,J David Creswell,Creswell,J David,Carnegie Mellon University,,,,J. David Creswell,"Creswell, J David",2023,2023-02-21
+23,J David Creswell,Creswell,J David,Carnegie Mellon University,,,,J. David Creswell; David Creswell,"Creswell, J David",2023,2023-02-21
 24,Kasey Creswell,Creswell,Kasey,Carnegie Mellon University,,,,Kasey G. Creswell,"Creswell, Kasey",2023,2023-02-21
 25,Afsaneh Doryab,Doryab,Afsaneh,University of Virginia,,,,,"Doryab, Afsaneh",2023,2023-02-21
 26,Janine M Dutcher,Dutcher,Janine M,Carnegie Mellon University,,,,Janine M. Dutcher,"Dutcher, Janine M",2023,2023-02-21
@@ -39,7 +39,7 @@ PersonID,Full Name,Last Name,First Name,Institution,Current Email,Institution Hi
 38,Xin Yi,Yi,Xin,Tsinghua University,,,,,"Yi, Xin",2024,2024-08-22
 39,Ahmed Hassan Awadallah,Awadallah,Ahmed Hassan,Microsoft,,,,,"Awadallah, Ahmed Hassan",2020,2020-04-20
 40,Cynthia Breazeal,Breazeal,Cynthia,Massachusetts Institute of Technology,,,,,"Breazeal, Cynthia",2024,2024-04-27
-41,Andrew Campbell,Campbell,Andrew,Dartmouth College,,,,,"Campbell, Andrew",2024,2024-05-11
+41,Andrew Campbell,Campbell,Andrew,Dartmouth College,,,,Andrew T. Campbell,"Campbell, Andrew",2024,2024-05-11
 42,Prerna Chikersal,Chikersal,Prerna,Tripadvisor,,Carnegie Mellon University,,,"Chikersal, Prerna",2021,2021-03-19
 43,Seokmin Choi,Choi,Seokmin,University at Buffalo,,,,,"Choi, Seokmin",2023,2023-06-12
 44,Susan T Dumais,Dumais,Susan T,Microsoft,,,,Susan Dumais; Susan T Dumais; Susan T. Dumais,"Dumais, Susan T",2020,2020-04-20
@@ -57,11 +57,11 @@ PersonID,Full Name,Last Name,First Name,Institution,Current Email,Institution Hi
 56,Yan Kong,Kong,Yan,Tsinghua University,,,,,"Kong, Yan",2024,2024-08-22
 57,Zhengxiong Li,Li,Zhengxiong,University of Colorado Denver,,,,,"Li, Zhengxiong",2023,2023-06-12
 58,Kelly Avery Mack,Mack,Kelly Avery,University of Washington,,,,Kelly Mack,"Mack, Kelly Avery",2023,2023-10-22
-59,Dan McCaffrey,McCaffrey,Dan,Samsung,,,,,"McCaffrey, Dan",2022,2022-07-01
+59,Dan McCaffrey,McCaffrey,Dan,Samsung,,,,Daniel McCaffrey,"McCaffrey, Dan",2022,2022-07-01
 60,Ebrahim Nemati,Nemati,Ebrahim,Samsung,,,,,"Nemati, Ebrahim",2022,2022-05-01
-61,Subigya Nepal,Nepal,Subigya,Stanford University,,Dartmouth College,,,"Nepal, Subigya",2024,2024-05-11
+61,Subigya Nepal,Nepal,Subigya,Stanford University,,Dartmouth College,,Subigya K. Nepal,"Nepal, Subigya",2024,2024-05-11
 62,Trung-Anh H Nguyen,Nguyen,Trung-Anh H,Duke University,,,,Trung-Anh Nguyen; Trung-Anh H. Nguyen;,"Nguyen, Trung-Anh H",2023,2023-04-30
-63,Hae Won Park,Park,Hae Won,Massachusetts Institute of Technology,,,,,"Park, Hae Won",2024,2024-04-27
+63,Hae Won Park,Park,Hae Won,Massachusetts Institute of Technology,,,,Hae W. Park,"Park, Hae Won",2024,2024-04-27
 64,Xun Qian,Qian,Xun,Meta,,Purdue University,,,"Qian, Xun",2024,2024-05-11
 65,Aneesha Ramesh,Ramesh,Aneesha,University of Washington,,,,,"Ramesh, Aneesha",2023,2023-04-30
 66,Yiyi Ren,Ren,Yiyi,University of Washington,,,,,"Ren, Yiyi",2023,2023-02-21
@@ -82,7 +82,7 @@ PersonID,Full Name,Last Name,First Name,Institution,Current Email,Institution Hi
 81,William Campbell,Campbell,William,Colby College,,,,,"Campbell, William",2024,2024-05-11
 82,Jeffrey Caterino,Caterino,Jeffrey,Ohio State University,,,,,"Caterino, Jeffrey",2024,2024-05-11
 83,Jay M Chakalasiya,Chakalasiya,Jay M,Google,,,,Jay M. Chakalasiya,"Chakalasiya, Jay M",2022,2022-09-01
-84,Yik Siu Chan,Chan,Yik Siu,Massachusetts Institute of Technology,,,,,"Chan, Yik Siu",2024,2024-04-22
+84,Yik Siu Chan,Chan,Yik Siu,Massachusetts Institute of Technology,,,,Yik S. Chan,"Chan, Yik Siu",2024,2024-04-22
 85,Chun-Cheng Chang,Chang,Chun-Cheng,University of Washington,,,,,"Chang, Chun-Cheng",2024,2024-05-13
 86,Li Chen,Chen,Li,Tsinghua University,,,,,"Chen, Li",2024,2024-05-11
 87,Luna Chen,Chen,Luna,University of Washington,,,,,"Chen, Luna",2022,2022-10-22
@@ -121,7 +121,7 @@ PersonID,Full Name,Last Name,First Name,Institution,Current Email,Institution Hi
 120,Scott E Hudson,Hudson,Scott E,Carnegie Mellon University,,,,Scott E. Hudson,"Hudson, Scott E",2022,2022-04-29
 121,Stephen Intille,Intille,Stephen,Northeastern University,,,,,"Intille, Stephen",2024,2024-05-13
 122,Vikram Iyer,Iyer,Vikram,University of Washington,,,,,"Iyer, Vikram",2024,2024-05-13
-123,Nicholas Jacobson,Jacobson,Nicholas,Dartmouth College,,,,,"Jacobson, Nicholas",2024,2024-05-11
+123,Nicholas Jacobson,Jacobson,Nicholas,Dartmouth College,,,,Nicholas C. Jacobson,"Jacobson, Nicholas",2024,2024-05-11
 124,Hyewon Jeong,Jeong,Hyewon,Massachusetts Institute of Technology,,,,,"Jeong, Hyewon",2024,2024-04-22
 125,Lei Ji,Ji,Lei,Microsoft,leiji@microsoft.com,,,,"Ji, Lei",2024,2024-05-13
 126,Qiaolei Jiang,Jiang,Qiaolei,Tsinghua University,,,,,"Jiang, Qiaolei",2024,2024-05-11
@@ -163,10 +163,10 @@ PersonID,Full Name,Last Name,First Name,Institution,Current Email,Institution Hi
 162,Charlie Maalouf,Maalouf,Charlie,Apple,,,,,"Maalouf, Charlie",2022,2022-04-29
 163,Matteo Malgaroli,Malgaroli,Matteo,New York University,,,,,"Malgaroli, Matteo",2024,2024-05-20
 164,Alex Mariakakis,Mariakakis,Alex,University of Toronto,,,,,"Mariakakis, Alex",2020,2020-04-21
-165,Gonzalo Martinez,Martinez,Gonzalo,University of Notre Dame,,,,,"Martinez, Gonzalo",2023,2023-02-21
+165,Gonzalo Martinez,Martinez,Gonzalo,University of Notre Dame,,,,Gonzalo J. Martinez,"Martinez, Gonzalo",2023,2023-02-21
 166,Talie Massachi,Massachi,Talie,Brown University,,,,,"Massachi, Talie",2024,2024-05-11
 167,Stephen Mattingly,Mattingly,Stephen,University of Notre Dame,,,,,"Mattingly, Stephen",2023,2023-02-21
-168,Daniel McCaffrey,McCaffrey,Daniel,Samsung,,,,,"McCaffrey, Daniel",2021,2021-03-19
+168,Dan McCaffrey,McCaffrey,Dan,Samsung,,,,,"McCaffrey, Dan",2021,2021-03-19
 169,Wendy Berry Mendes,Mendes,Wendy Berry,Yale University,,,,,"Mendes, Wendy Berry",2022,2022-07-01
 170,Mike Merrill,Merrill,Mike,University of Washington,,,,,"Merrill, Mike",2022,2022-11-28
 171,Haipeng Mi,Mi,Haipeng,Tsinghua University,,,,,"Mi, Haipeng",2023,2023-04-19
@@ -270,3 +270,14 @@ PersonID,Full Name,Last Name,First Name,Institution,Current Email,Institution Hi
 267,Irene Nam,Nam,Irene,Columbia University,,,,,"Nam, Irene",,2026-09-23
 268,Nikhil Anand,Anand,Nikhil,Columbia University,,,,,"Anand, Nikhil",,2026-09-23
 269,Varun Mangla,Mangla,Varun,Columbia University,,,,,"Mangla, Varun",,2026-09-23
+270,A Ali Heydari,Heydari,A Ali,,,,,A. Ali Heydari,"Heydari, A Ali",,
+271,Ahmed A Metwally,Metwally,Ahmed A,,,,,Ahmed A. Metwally,"Metwally, Ahmed A",,
+272,Daniel A. Adler,Adler,Daniel A.,,,,,Dan Adler,"Adler, Daniel A.",,
+273,Darwin A Guevarra,Guevarra,Darwin A,,,,,Darwin A. Guevarra,"Guevarra, Darwin A",,
+274,David J. Slotwiner,Slotwiner,David J.,,,,,David Slotwiner,"Slotwiner, David J.",,
+275,Elissa S. Epel,Epel,Elissa S.,,,,,Elissa Epel,"Epel, Elissa S.",,
+276,Isaac R. Galatzer-Levy,Galatzer-Levy,Isaac R.,,,,,Isaac Galatzer-Levy,"Galatzer-Levy, Isaac R.",,
+277,Meghan Reading Turchioe,Turchioe,Meghan Reading,,,,,Meghan Turchioe,"Turchioe, Meghan Reading",,
+278,Maxwell A Xu,Xu,Maxwell A,,,,,Maxwell A. Xu,"Xu, Maxwell A",,
+279,Natalie C Benda,Benda,Natalie C,,,,,Natalie Benda; Natalie C. Benda,"Benda, Natalie C",,
+280,Paul Pu Liang,Liang,Paul Pu,,,,,Paul Liang,"Liang, Paul Pu",,

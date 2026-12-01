@@ -10,9 +10,9 @@ authors:
 - Nicholas Allen
 - Anne Marie Albano
 - Randy Auerbach
-- Dan Adler
+- Daniel A. Adler
 - Varun Mishra
-- Lace M. Padilla
+- Lace M Padilla
 - Dakuo Wang
 - Ryan Sultan
 - Xuhai Xu

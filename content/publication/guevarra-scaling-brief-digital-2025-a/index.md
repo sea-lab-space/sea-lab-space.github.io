@@ -2,7 +2,7 @@
 title: 'Scaling a Brief Digital Well-Being Intervention (the Big Joy Project) and
   Sociodemographic Moderators: Single-Group Pre-Post Study'
 authors:
-- Darwin A. Guevarra
+- Darwin A Guevarra
 - Yoobin Park
 - Xuhai Xu
 - Jin Liou

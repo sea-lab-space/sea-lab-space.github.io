@@ -4,13 +4,13 @@ authors:
 - Yubin Kim
 - Chanwoo Park
 - Hyewon Jeong
-- Yik S. Chan
+- Yik Siu Chan
 - Xuhai Xu
 - Daniel McDuff
 - Hyeonhoon Lee
 - Marzyeh Ghassemi
 - Cynthia Breazeal
-- Hae W. Park
+- Hae Won Park
 date: '2024-12-01'
 publishDate: '2026-05-17T03:19:46.626161Z'
 publication_types:
