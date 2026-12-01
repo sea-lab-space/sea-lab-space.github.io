@@ -60,6 +60,11 @@ social:
   - icon: github
     icon_pack: fab
     link: https://github.com/your-user-name
+  # LinkedIn: use the linkedin icon (not globe, which is for a personal website)
+  # and a plain profile link with nothing after the last slash. Uncomment to use.
+  # - icon: linkedin
+  #   icon_pack: fab
+  #   link: https://www.linkedin.com/in/your-profile/
 
 # Link to a PDF of your resume/CV from the About widget.
 # To enable, copy your resume/CV to `static/files/cv.pdf` and uncomment the lines below.
