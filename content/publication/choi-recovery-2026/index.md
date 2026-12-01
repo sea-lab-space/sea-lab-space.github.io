@@ -1,6 +1,5 @@
 ---
-title: 'Recovery is Relational: Everyday Support Needs in Eating Disorder Recovery
-  with Patients and Their Supporters'
+title: 'Recovery is Relational: Digital Support Needs for Patients and Supporters in Eating Disorder Recovery'
 authors:
 - Ryuhaerang Choi
 - Seohyeon Yoo
