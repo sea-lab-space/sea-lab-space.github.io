@@ -45,8 +45,8 @@ education:
 
 # Social/Academic Networking
 # For available icons, see: https://hugoblox.com/docs/reference/icons
-#   For an email link, use "fas" icon pack, "envelope" icon, and a link in the
-#   form "mailto:your-email@example.com" or "#contact" for contact widget.
+#   Email links (the "envelope" icon or a "mailto:" link) are not shown on the
+#   site; see layouts/partials/functions/public_social.html.
 social:
   - icon: globe
     icon_pack: fas

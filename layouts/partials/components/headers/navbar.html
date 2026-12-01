@@ -152,7 +152,7 @@
 
         {{/* Display any social links that the superuser chose to display in the header. */}}
         {{ range where (where (where site.Pages "Section" "authors") ".Params.superuser" true) ".Params.social" "!=" nil }}
-          {{ range where .Params.social ".display.header" true }}
+          {{ range where (partial "functions/public_social.html" .Params.social) ".display.header" true }}
             {{ $social_link := partial "functions/get_social_link" . }}
             <li class="nav-item d-none d-lg-inline-flex">
               <a class="nav-link" href="{{ $social_link.link | safeURL }}"{{ with $social_link.tooltip }} data-toggle="tooltip" data-placement="bottom" title="{{.}}"{{ end }} {{ $social_link.target | safeHTMLAttr }} aria-label="{{ $social_link.aria_label }}">
