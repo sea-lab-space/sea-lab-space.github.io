@@ -16,10 +16,8 @@ authors:
 # superuser: (should be false by default)
 superuser: false
 
-# Role/position. Pick one of the following
-## Research Intern
-## PhD Student
-## Postdoc Researcher
+# Role/position, shown under your name on the People page.
+# Free text, for example: Research Intern, PhD Student, Postdoc Researcher.
 role: 
 
 # Where an alum is now (Alumni only). Rendered as "Now at <value>" on the People page.
