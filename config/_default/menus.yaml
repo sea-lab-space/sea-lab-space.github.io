@@ -19,6 +19,6 @@ main:
   - name: Publication
     url: publication
     weight: 30
-  - name: JOIN US
+  - name: Join Us
     url: joinus
     weight: 40
