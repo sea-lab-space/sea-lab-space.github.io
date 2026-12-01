@@ -60,9 +60,10 @@ social:
   - icon: envelope
     icon_pack: fas
     link: 'mailto:siddharsha675@gmail.com'
-  - icon: google-scholar
-    icon_pack: ai
-    link: https://scholar.google.com/citations?user=your-google-scholar
+  # Template placeholder, hidden until a real Google Scholar link is added:
+  # - icon: google-scholar
+  #   icon_pack: ai
+  #   link: https://scholar.google.com/citations?user=your-google-scholar
   - icon: github
     icon_pack: fab
     link: https://github.com/siddu1324
