@@ -30,9 +30,9 @@ sections:
         Please contact Orson (xx2489 (at) columbia.edu) for more details.
         {{< /details >}}
 
-        ### Ph.D. Student
+        ### PhD Student
         {{< details title="Learn More" >}}
-        We are recruiting 1-2 self-motivated Ph.D. students in **Fall 2027**!
+        We are recruiting 1-2 self-motivated PhD students in **Fall 2027**!
         Join us if your research interests include one or more of the following areas:
         - Personal Health Agents
         - Intelligent and Adaptive Interventions for Behavior Change
@@ -41,7 +41,7 @@ sections:
         - Human-Centered Benchmarks and Real-World Evaluation
         - Health Informatics and Integration into Healthcare Systems
 
-        The position can go through either <u>[Biomedical Informatics](https://www.dbmi.columbia.edu/phd-in-biomedical-informatics/)</u> or <u>[Computer Science](https://www.cs.columbia.edu/education/phd/)</u> Ph.D. programs. Please contact Orson (xx2489 (at) columbia.edu) for more details.
+        The position can go through either <u>[Biomedical Informatics](https://www.dbmi.columbia.edu/phd-in-biomedical-informatics/)</u> or <u>[Computer Science](https://www.cs.columbia.edu/education/phd/)</u> PhD programs. Please contact Orson (xx2489 (at) columbia.edu) for more details.
         {{< /details >}}
 
         ### Visiting Role / General Opportunities
@@ -80,7 +80,7 @@ sections:
 
         #### Q: How does compensation work for SEA Lab members?
 
-        A: Ph.D. students will receive full support (tuition waiver + stipend) as outlined by the DBMI/CS programs. We aim to provide as many RAs as possible, with TAs as a backup (which can be a fun and rewarding experience too).
+        A: PhD students will receive full support (tuition waiver + stipend) as outlined by the DBMI/CS programs. We aim to provide as many RAs as possible, with TAs as a backup (which can be a fun and rewarding experience too).
 
     design:
       columns: '1'
