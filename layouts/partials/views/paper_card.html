@@ -63,7 +63,8 @@
       {{- /* First author, every lab member, and the last author, in paper
              order. Each run of skipped authors becomes one "…". With 4 or
              fewer authors everyone is shown. Lab members (a profile in
-             content/authors/) are linked, and T4's .author-lab-member rule
+             content/authors/) are linked, shown by their profile title as
+             on the Publications list, and T4's .author-lab-member rule
              makes them bold. */}}
       {{- $authors := $item.Params.authors | default slice }}
       {{- $n := len $authors }}
@@ -73,7 +74,7 @@
         {{- $url := partialCached "functions/lab_member_url.html" $name $name }}
         {{- if or (le $n 4) (eq $i 0) (eq $i (sub $n 1)) (ne $url "") }}
           {{- if not $first }}, {{ end }}
-          {{- with $url }}<a class="author-lab-member" href="{{ . }}">{{ $name }}</a>{{ else }}{{ $name }}{{ end }}
+          {{- with $url }}<a class="author-lab-member" href="{{ . }}">{{ partialCached "functions/lab_member_name.html" $name $name }}</a>{{ else }}{{ $name }}{{ end }}
           {{- $first = false }}
           {{- $skipping = false }}
         {{- else if not $skipping }}
