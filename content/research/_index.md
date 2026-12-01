@@ -1,6 +1,6 @@
 ---
 # Page title
-title: Research Focus
+title: Research Directions
 # Page type - we want a landing page (such as a homepage)
 type: landing
 
