@@ -78,7 +78,7 @@ authors:
 - Jingxuan Fan
 - Andrew Glover
 - Jiaming Hu
-- Yiran HU
+- Yiran Hu
 - Wenbo Huang
 - Haoran Jin
 - Lukas Kim
@@ -102,7 +102,7 @@ authors:
 - Joe Cavanagh
 - Tianxing Chen
 - Yipu Chen
-- CHENYU ZHU
+- Chenyu Zhu
 - Chen Dai
 - Stefano De Castro
 - Yunfu Deng
@@ -148,7 +148,7 @@ authors:
 - Bixuan Ren
 - HaoYang Shang
 - Hejia Shen
-- JIAWEI SHEN
+- Jiawei Shen
 - Shi Qiu
 - Tianneng Shi
 - Jonah So
