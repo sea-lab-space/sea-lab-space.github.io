@@ -96,7 +96,12 @@
     {{ if and $block.Params.widget $block.Title }}<h1>{{ $block.Title | markdownify | emojify }}</h1>{{ end }}
 
     <div class="article-style">
-      {{ $person_page.Content }}
+      {{/* Show the profile's body text. If a profile has no body text, show its `bio` field instead. */}}
+      {{ if trim (string $person_page.Content) " \n\t" }}
+        {{ $person_page.Content }}
+      {{ else }}
+        {{ with $person.bio }}{{ $person_page.RenderString (dict "display" "block") . }}{{ end }}
+      {{ end }}
     </div>
 
     <div class="row">

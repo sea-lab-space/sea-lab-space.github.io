@@ -30,7 +30,8 @@ organizations:
   - name: 
     url: ''
 
-# Short bio (displayed in user profile at end of posts)
+# Short bio (displayed in user profile at end of posts). Also shown on your
+# profile page when the page has no body text below the front matter.
 bio: 
 
 interests:
