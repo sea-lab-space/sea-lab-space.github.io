@@ -22,6 +22,8 @@ links:
   url: https://proceedings.neurips.cc/paper_files/paper/2024/hash/90d1fc07f46e31387978b88e7e057a31-Abstract-Conference.html
 - name: Code
   url: https://github.com/mitmedialab/MDAgents
+aliases:
+- /publication/kim-adaptive-2024/
 directions:
   - personal-health-agents
   - clinician-ai-collaboration
