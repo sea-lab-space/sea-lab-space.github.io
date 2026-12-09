@@ -50,4 +50,5 @@ directions:
 selected: true
 highlight: human-centered-health-foundation-models
 highlight_rank: 3
+pi_site: true
 ---
