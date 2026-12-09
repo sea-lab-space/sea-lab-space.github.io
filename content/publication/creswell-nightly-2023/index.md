@@ -51,4 +51,5 @@ links:
   url: https://pnas.org/doi/10.1073/pnas.2209123120
 directions:
   - human-centered-health-foundation-models
+pi_site: true
 ---

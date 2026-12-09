@@ -44,6 +44,7 @@ links:
 directions:
   - interaction-techniques
   - beyond-health
+pi_site: true
 awards:
 - "honorable mention award"
 ---
