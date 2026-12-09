@@ -94,6 +94,30 @@ h2{font-size:clamp(35px,3.25vw,48px)}
 .chart td.scale span::before{left:var(--start);background:#b34d28}
 .chart td.scale span::after{left:var(--end);background:#314a9e}
 .chart figcaption{text-align:left;text-wrap:initial}
+.findings {
+  padding-block: clamp(44px, 5vw, 76px);
+  border-bottom: 1px solid var(--line);
+}
+.findings-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px 30px;
+}
+.findings-heading p { color: var(--muted); font-size: 16px; }
+.findings ul {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 30px 5%;
+  margin: 32px 0 0;
+  padding: 0;
+}
+.findings li { border-top: 2px solid #e3ba9d; padding-top: 17px; }
+.findings li:nth-child(even) { border-color: #acb8e6; }
+.findings h3 { margin: 0 0 9px; font-size: 1.28rem; line-height: 1.25; }
+.findings li p { color: #35425b; max-width: 62ch; }
 .authors{padding:70px 0 55px}
 .authors ol{display:grid;grid-template-columns:repeat(4,1fr);list-style:none;padding:0;margin-top:32px;gap:21px 28px}
 .authors li strong,.authors li span{display:block}
@@ -117,6 +141,7 @@ footer :focus-visible{outline-color:#ffd793}
  .authors ol{grid-template-columns:repeat(3,1fr)}
 }
 @media(max-width:850px){
+ .findings ul { grid-template-columns: 1fr; gap: 23px; margin-top: 24px; }
  .wrap{width:min(680px,100% - 2 * var(--gutter))}
  .opening,.body-section,.paired{grid-template-columns:minmax(0,1fr);gap:30px}
  .opening{padding:20px 0 26px}
