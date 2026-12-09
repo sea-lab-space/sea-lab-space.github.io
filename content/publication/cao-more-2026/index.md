@@ -36,6 +36,8 @@ abstract: Large language models (LLMs) have been increasingly adopted to support
 links:
 - name: URL
   url: https://doi.org/10.1145/3772318.3791946
+- name: Project Website
+  url: https://sea-lab.space/More-Than-Decision-Support/
 directions:
   - personal-health-agents
   - human-centered-evaluation

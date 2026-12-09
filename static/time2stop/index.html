@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en" data-reading-font="nunito-sans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time2Stop: Adaptive and Explainable Human-AI Loop for Smartphone Overuse Intervention</title>
+<meta name="description" content="Time2Stop learns when to interrupt smartphone use from user feedback. In an eight-week study with 71 participants, explaining the same adaptive prompts increased user-rated intervention accuracy by 53.8% relative to prompts without explanations.">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="SEA Lab">
+<meta property="og:title" content="Time2Stop: Adaptive and Explainable Human-AI Loop for Smartphone Overuse Intervention">
+<meta property="og:description" content="Time2Stop learns when to interrupt smartphone use from user feedback. In an eight-week study with 71 participants, explaining the same adaptive prompts increased user-rated intervention accuracy by 53.8% relative to prompts without explanations.">
+<link rel="canonical" href="https://sea-lab.space/time2stop/">
+<meta property="og:url" content="https://sea-lab.space/time2stop/">
+<meta property="og:image" content="https://sea-lab.space/time2stop/assets/share.png">
+<meta property="og:image:alt" content="Time2Stop Figure 6 compares user-rated accuracy and app exits across four conditions. Explanations increased agreement, while the difference in app exits was uncertain.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="assets/typography.css?v=c7bc804f2008">
+<link rel="stylesheet" href="assets/icons.css">
+<link rel="stylesheet" href="assets/site.css?v=8f25d0f423de">
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "ScholarlyArticle",
+      "@id": "https://sea-lab.space/publication/orzikulova-time-2-stop-2024/#article",
+      "name": "Time2Stop: Adaptive and Explainable Human-AI Loop for Smartphone Overuse Intervention",
+      "headline": "Time2Stop: Adaptive and Explainable Human-AI Loop for Smartphone Overuse Intervention",
+      "url": "https://sea-lab.space/publication/orzikulova-time-2-stop-2024/",
+      "author": [
+        {
+          "@type": "Person",
+          "name": "Adiba Orzikulova"
+        },
+        {
+          "@type": "Person",
+          "name": "Han Xiao"
+        },
+        {
+          "@type": "Person",
+          "name": "Zhipeng Li"
+        },
+        {
+          "@type": "Person",
+          "name": "Yukang Yan"
+        },
+        {
+          "@type": "Person",
+          "name": "Yuntao Wang"
+        },
+        {
+          "@type": "Person",
+          "name": "Yuanchun Shi"
+        },
+        {
+          "@type": "Person",
+          "name": "Marzyeh Ghassemi"
+        },
+        {
+          "@type": "Person",
+          "name": "Sung-Ju Lee"
+        },
+        {
+          "@type": "Person",
+          "name": "Anind K. Dey"
+        },
+        {
+          "@type": "Person",
+          "name": "Xuhai Xu",
+          "@id": "https://orsonxu.com/#person"
+        }
+      ],
+      "datePublished": "2024-05-11",
+      "isPartOf": {
+        "@type": "CreativeWork",
+        "name": "Proceedings of the CHI Conference on Human Factors in Computing Systems"
+      },
+      "identifier": {
+        "@type": "PropertyValue",
+        "propertyID": "DOI",
+        "value": "10.1145/3613904.3642747"
+      },
+      "sameAs": [
+        "https://doi.org/10.1145/3613904.3642747"
+      ],
+      "inLanguage": "en",
+      "sourceOrganization": {
+        "@type": "ResearchOrganization",
+        "@id": "https://sea-lab.space/#organization",
+        "name": "SEA Lab",
+        "url": "https://sea-lab.space/"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://sea-lab.space/time2stop/#webpage",
+      "url": "https://sea-lab.space/time2stop/",
+      "name": "Time2Stop: Adaptive and Explainable Human-AI Loop for Smartphone Overuse Intervention",
+      "description": "Time2Stop learns when to interrupt smartphone use from user feedback. In an eight-week study with 71 participants, explaining the same adaptive prompts increased user-rated intervention accuracy by 53.8% relative to prompts without explanations.",
+      "publisher": {
+        "@id": "https://sea-lab.space/#organization"
+      },
+      "about": {
+        "@id": "https://sea-lab.space/publication/orzikulova-time-2-stop-2024/#article"
+      },
+      "mainEntity": {
+        "@id": "https://sea-lab.space/publication/orzikulova-time-2-stop-2024/#article"
+      }
+    }
+  ]
+}</script>
+<script defer src="assets/copy-bibtex.js"></script>
+</head>
+<body>
+<header class="wrap"><a href="https://sea-lab.space/" aria-label="SEA Lab home"><img src="assets/sea-lab-logo.png" width="276" height="136" alt=""></a></header>
+<main>
+<div class="wrap hero">
+<div>
+<p class="eyebrow">CHI 2024 <span aria-hidden="true">/</span> Digital wellbeing</p>
+<h1><span class="name">Time2Stop<span class="sr">:</span></span> <span class="subtitle">Adaptive and Explainable Human-AI Loop for Smartphone Overuse Intervention</span></h1>
+<p class="lead">Time2Stop learns from your feedback when to suggest a break from an app. In a field study, people agreed more often that it was time to stop when the prompt explained why.</p>
+<p class="byline"><span>Adiba Orzikulova</span>, <span><a href="https://hanxiao701.github.io/">Han Xiao</a></span>, <span><a href="https://www.zhipeng-li.com/">Zhipeng Li</a></span>, <span><a href="https://rochester-bear-lab.github.io/yukang">Yukang Yan</a></span>, <span><a href="https://pi.cs.tsinghua.edu.cn/lab/people/YuntaoWang/">Yuntao Wang</a><sup>*</sup></span>, <span><a href="https://www.cs.tsinghua.edu.cn/csen/info/1306/4332.htm">Yuanchun Shi</a></span>, <span><a href="https://healthyml.org/marzyeh/">Marzyeh Ghassemi</a></span>, <span><a href="https://sites.google.com/site/wewantsj/">Sung-Ju Lee</a></span>, <span><a href="https://aninddey.academicwebsite.com/">Anind K. Dey</a></span>, <span><a href="https://orsonxu.com/">Xuhai Xu</a><sup>†</sup></span></p>
+<nav class="actions" aria-label="Paper and media"><a href="https://doi.org/10.1145/3613904.3642747"><span class="site-icon site-icon--paper" aria-hidden="true"></span>Paper</a><a href="https://arxiv.org/abs/2403.05584"><span class="site-icon site-icon--preprint" aria-hidden="true"></span>arXiv</a><a href="#video"><span class="site-icon site-icon--video" aria-hidden="true"></span>Video</a><a href="https://www.youtube.com/watch?v=w3PmX15SwhE"><span class="site-icon site-icon--presentation" aria-hidden="true"></span>Presentation</a></nav>
+</div>
+<figure class="phone">
+<a class="screen right" href="assets/figure-2.png"><img src="assets/figure-2.png" width="2280" height="1325" alt="Time2Stop over a TikTok screen. The prompt shows the model’s inputs, asks if now is a bad time, and lets the user leave or type 12 digits to continue."></a>
+<figcaption>A choice to leave or keep scrolling. <a href="assets/figure-2.png">Figure 2, right</a></figcaption>
+</figure>
+</div>
+<div class="wrap glance">
+<div><h2>Timing</h2><p>The phone checks for possible overuse when a chosen app opens and every five minutes after that.</p></div>
+<div><h2>Feedback</h2><p>A person can disagree with a prompt, giving the model an example of when to stay quiet.</p></div>
+<div><h2>Evidence</h2><p>Across eight weeks, 71 Android users helped test whether better timing changed how they used their apps.</p></div>
+</div>
+<div class="wrap pair">
+<nav class="index" aria-labelledby="contents"><h2 id="contents">On this page</h2><a href="#video"><span class="site-icon site-icon--video" aria-hidden="true"></span>Video preview</a><a href="#timing"><span class="site-icon site-icon--system" aria-hidden="true"></span>How a prompt works</a><a href="#study"><span class="site-icon site-icon--design" aria-hidden="true"></span>The eight-week study</a><a href="#results"><span class="site-icon site-icon--results" aria-hidden="true"></span>Agreement and action</a><a href="#visits"><span class="site-icon site-icon--data" aria-hidden="true"></span>Daily app use</a><a href="#bibtex-code-end-title"><span class="site-icon site-icon--paper" aria-hidden="true"></span>Citation</a></nav>
+<section class="cite" aria-labelledby="bibtex-code-title">
+<div class="cite-head"><h2 id="bibtex-code-title">BibTeX</h2><span id="bibtex-code-status" role="status"></span><button aria-label="Copy BibTeX" data-copy-bibtex="bibtex-code" hidden>Copy</button></div>
+<pre id="bibtex-code">@inproceedings{orzikulova_time2stop_2024,
+  author = {Orzikulova, Adiba and Xiao, Han and Li, Zhipeng and Yan, Yukang
+            and Wang, Yuntao and Shi, Yuanchun and Ghassemi, Marzyeh
+            and Lee, Sung-Ju and Dey, Anind K and Xu, Xuhai},
+  title = {Time2Stop: Adaptive and Explainable Human-AI Loop for
+           Smartphone Overuse Intervention},
+  booktitle = {Proceedings of the CHI Conference on Human Factors
+               in Computing Systems},
+  year = {2024},
+  publisher = {ACM},
+  pages = {1--20},
+  doi = {10.1145/3613904.3642747}
+}</pre></section>
+</div>
+<div class="band">
+<section class="wrap split movie">
+<div><p class="eyebrow">KAIST MIIL</p><h2 id="video">Video preview</h2><p>See what happens when Time2Stop interrupts a scrolling session. The research team also recorded a <a href="https://www.youtube.com/watch?v=w3PmX15SwhE">full presentation</a>.</p>
+<p class="sources"><a href="https://www.youtube.com/watch?v=2QS2dI21-no">Watch the preview on YouTube</a><a href="https://vimeo.com/918571832">Watch the research video on Vimeo</a></p></div>
+<iframe title="Time2Stop research preview by KAIST MIIL" src="https://www.youtube.com/embed/2QS2dI21-no?cc_load_policy=1" allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" loading="lazy" allowfullscreen></iframe>
+</section></div>
+<section class="wrap split story">
+<div><p class="eyebrow">01 &nbsp; The feedback loop</p><h2 id="timing">How a prompt works</h2>
+<p>Imagine opening TikTok for a break. On some visits, you might wish you had stopped sooner. On others, a prompt would just get in the way.</p>
+<p>To learn the difference, Time2Stop pairs your judgments with signals such as time of day, movement and recent phone use. A random forest model estimates whether you want to stop. After a prompt, the system waits ten minutes before it can interrupt again.</p>
+<h3>Why now?</h3>
+<p>Icons show which kinds of data influenced the prediction. Tap for details, then leave the app or enter 12 random digits to continue.</p>
+<h3>What changes tomorrow?</h3>
+<p>Giving feedback is optional. Each night the system retrains your model, giving newer feedback more weight so it can follow changes in your routine.</p></div>
+<figure class="phone"><a href="assets/figure-2.png" class="screen left"><img src="assets/figure-2.png" width="2280" height="1325" alt="The training prompt asks whether it would be better to put TikTok aside, with Agree and Disagree buttons."></a>
+<figcaption>Early judgments train the first model. <a href="assets/figure-2.png">Figure 2, left</a></figcaption></figure>
+</section>
+<section class="wrap section study">
+<p class="eyebrow">02 &nbsp; Field experiment</p><h2 id="study">The eight-week study</h2>
+<div class="columns"><p>Each person tried all four approaches. Researchers recruited Android users with high Smartphone Addiction Scale scores through university forums. Of 127 people who attended onboarding, 71 aged 18–27 contributed data to the analysis.</p>
+<p>Participants labeled app use for two weeks, took a week off, then logged a week without prompts. In the final four weeks, the researchers rotated conditions daily and varied their order across participants.</p></div>
+<ol class="conditions">
+<li><h3>Control</h3><p>Prompts appeared at random, with a probability based on each person’s initial labels.</p></li>
+<li><h3>Personalized</h3><p>A model learned each person’s patterns once and stayed fixed.</p></li>
+<li><h3>Adaptive</h3><p>The same initial model learned from new feedback every day.</p></li>
+<li><h3>Adaptive with explanations</h3><p>The adaptive model also showed the reasons for each prompt.</p></li>
+</ol>
+<p class="credit">Study conditions from Table 1 and §5.1.</p>
+</section>
+<section class="wrap section findings">
+<p class="eyebrow">03 &nbsp; Responses to 47,939 prompts</p><h2 id="results">Agreement and action</h2>
+<p class="intro">Pooling both adaptive conditions, participants marked prompts as correct 32.8% more often than with the fixed personalized model. Separating the two adaptive conditions shows what changed when people saw an explanation.</p>
+<div class="columns">
+<figure><h3>Did the prompt feel right?</h3><p>With explanations, the share of prompts that participants marked correct was <strong>53.8% higher</strong> than without them (<i>p</i> &lt; .05). This measure reflects each person’s own judgment.</p>
+<a href="assets/accuracy.png"><img src="assets/accuracy.png" width="1150" height="780" alt="Normalized accuracy rises from 1 for control to nearly 2 for the adaptive model with explanations, the highest of four conditions."></a>
+<figcaption>Accuracy relative to each person’s control condition. <a href="assets/accuracy.png">Figure 6, top</a></figcaption></figure>
+<figure><h3>Did the person leave?</h3><p>With explanations, the share of prompts followed by an app exit was <strong>11.4% higher</strong> than without them. This difference was statistically uncertain (<i>p</i> = .07).</p>
+<a href="assets/receptivity.png"><img src="assets/receptivity.png" width="1150" height="780" alt="Normalized app exits rise from 1 for control to about 1.3 without explanations and 1.4 with explanations."></a>
+<figcaption>Receptivity relative to each person’s control condition. <a href="assets/receptivity.png">Figure 6, bottom</a></figcaption></figure>
+</div><p class="credit">Error bars show standard deviations. The two adaptive labels use “wo-Exp” for no explanation and “w-Exp” for an explanation.</p>
+</section>
+<div class="band"><section class="wrap section visits"><p class="eyebrow">04 &nbsp; Beyond the prompt</p><h2 id="visits">Daily app use</h2>
+<div class="columns"><div><h3>Fewer visits, similar time spent</h3>
+<p>Compared with the week without prompts, participants visited monitored apps 8.9% less often on adaptive days without explanations and 7.0% less often on days with them. Only the first decrease was statistically significant. The two adaptive conditions did not differ significantly from each other.</p>
+<p>Time spent on monitored apps did not differ significantly across conditions. Daily switching also left the lasting effects of each approach unresolved.</p></div>
+<div><h3>Why opinions differed</h3>
+<p>In exit interviews, some people said explanations helped them reflect on why they had opened an app. Others already knew they wanted to stop or found the reasons too broad to help.</p>
+<p>Those differences also appeared in the survey. The explained version ranked first for 45% of participants and third for 19%. The version without explanations ranked first for 43% and third for 8%.</p></div></div>
+</section></div>
+<div class="wrap pair closing"><section class="people"><h2>Authors</h2><ol><li><span>Adiba Orzikulova</span><span>KAIST</span></li><li><span><a href="https://hanxiao701.github.io/">Han Xiao</a></span><span>Beijing University of Posts and Telecommunications</span></li><li><span><a href="https://www.zhipeng-li.com/">Zhipeng Li</a></span><span>Tsinghua University</span></li><li><span><a href="https://rochester-bear-lab.github.io/yukang">Yukang Yan</a></span><span>Carnegie Mellon University</span></li><li><span><a href="https://pi.cs.tsinghua.edu.cn/lab/people/YuntaoWang/">Yuntao Wang</a><sup>*</sup></span><span>Tsinghua University</span></li><li><span><a href="https://www.cs.tsinghua.edu.cn/csen/info/1306/4332.htm">Yuanchun Shi</a></span><span>Tsinghua University</span></li><li><span><a href="https://healthyml.org/marzyeh/">Marzyeh Ghassemi</a></span><span>Massachusetts Institute of Technology</span></li><li><span><a href="https://sites.google.com/site/wewantsj/">Sung-Ju Lee</a></span><span>KAIST</span></li><li><span><a href="https://aninddey.academicwebsite.com/">Anind K. Dey</a></span><span>University of Washington</span></li><li><span><a href="https://orsonxu.com/">Xuhai Xu</a><sup>†</sup></span><span>Massachusetts Institute of Technology</span></li></ol>
+<p class="credit">* Corresponding author for funding<br>† Corresponding author</p>
+<p class="credit">Phone screens and charts adapted from Figures 2 and 6 of <a href="https://arxiv.org/abs/2403.05584">Orzikulova et al. (2024)</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p></section>
+<section class="cite" aria-labelledby="bibtex-code-end-title">
+<div class="cite-head"><h2 id="bibtex-code-end-title">BibTeX</h2><span id="bibtex-code-end-status" role="status"></span><button aria-label="Copy BibTeX" data-copy-bibtex="bibtex-code-end" hidden>Copy</button></div>
+<pre id="bibtex-code-end">@inproceedings{orzikulova_time2stop_2024,
+  author = {Orzikulova, Adiba and Xiao, Han and Li, Zhipeng and Yan, Yukang
+            and Wang, Yuntao and Shi, Yuanchun and Ghassemi, Marzyeh
+            and Lee, Sung-Ju and Dey, Anind K and Xu, Xuhai},
+  title = {Time2Stop: Adaptive and Explainable Human-AI Loop for
+           Smartphone Overuse Intervention},
+  booktitle = {Proceedings of the CHI Conference on Human Factors
+               in Computing Systems},
+  year = {2024},
+  publisher = {ACM},
+  pages = {1--20},
+  doi = {10.1145/3613904.3642747}
+}</pre></section></div>
+</main>
+<footer><div class="wrap">From the <a href="https://sea-lab.space/">SEA Lab at Columbia University</a> · <a href="https://sea-lab.space/publication/orzikulova-time-2-stop-2024/">Paper page on the lab site</a></div></footer>
+</body></html>

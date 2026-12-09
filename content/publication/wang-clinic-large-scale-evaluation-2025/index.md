@@ -40,6 +40,8 @@ abstract: Electronic health records (EHRs) provide a powerful basis for predicti
 links:
 - name: arXiv
   url: https://arxiv.org/abs/2509.22920
+- name: Project Website
+  url: https://sea-lab.space/beyond-the-clinic/
 directions:
   - human-centered-health-foundation-models
 selected: true

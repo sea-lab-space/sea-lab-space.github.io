@@ -1,0 +1,31 @@
+/* Font Awesome Free 6.7.2 by Fonticons, Inc. See font-awesome-LICENSE.txt. */
+@font-face {
+  font-family: "Font Awesome 6 Free";
+  font-style: normal;
+  font-weight: 900;
+  font-display: block;
+  src: url("fa-solid-900.woff2") format("woff2");
+}
+
+.site-icon {
+  display: inline-grid;
+  inline-size: 1.1em;
+  block-size: 1em;
+  place-items: center;
+  flex: none;
+  font: 900 1em/1 "Font Awesome 6 Free";
+  font-synthesis: none;
+}
+
+.site-icon--paper::before { content: "\f1c1"; }
+.site-icon--video::before { content: "\f144"; }
+.site-icon--preprint::before { content: "\f518"; }
+.site-icon--supplement::before { content: "\f15c"; }
+.site-icon--system::before { content: "\f085"; }
+.site-icon--results::before { content: "\e0e3"; }
+.site-icon--authors::before { content: "\f0c0"; }
+.site-icon--design::before { content: "\f14e"; }
+.site-icon--demo::before { content: "\f390"; }
+.site-icon--presentation::before { content: "\f51c"; }
+.site-icon--code::before { content: "\f121"; }
+.site-icon--data::before { content: "\f1c0"; }
