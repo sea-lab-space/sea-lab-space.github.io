@@ -107,6 +107,7 @@ Every publication belongs to one or more research directions. The [Research Page
   - `selected: true` lists the paper on the Research page when a visitor opens one of its directions.
   - `highlight: <direction id>` also makes the paper a top card in that direction's overview. It must be one of the paper's own `directions`, and a paper can be highlighted in only one direction. A highlighted paper counts as selected.
   - `highlight_rank: <number>` orders the highlight cards, with 1 first. Two papers in the same direction can't share a rank.
+  - `pi_site: true` also lists the paper on Orson's own site, [orsonxu.com](https://orsonxu.com/), in a group after the directions. It changes nothing on this site. A paper that is also a highlight card shows there once, under its direction; if it later stops being one of the four cards, it moves to that group instead of leaving his site. It is Orson's decision too. See [Research feed](#research-feed).
 - **The 4-card rule:** each direction's overview shows at most 4 highlight cards. If more than 4 papers are highlighted in one direction, only the 4 most recent by `date` show, ordered by `highlight_rank`. Unranked cards come last, newest first. The check below warns when this happens. Never edit a paper's `date` to change the order. Use `highlight_rank` instead.
 - [Optional] `authors_display: "First Author et al."` shortens a very long author list in the list and card views. The paper's own page still shows every author, so keep the full list in the bib.
 - [Optional] `publication_short: '*ACM CHI*'` gives the short venue name that Research cards show, so a long proceedings name doesn't wrap across the card. The Publication page always shows the full `publication`. The import doesn't add it, so add it by hand to papers on the Research page.
@@ -122,6 +123,14 @@ Every publication belongs to one or more research directions. The [Research Page
 - `research_page: false` makes a direction a Publication page filter only, like `interaction-techniques`. `hidden: true` keeps it off both pages, like `beyond-health`, and its papers still show under All.
 - The check fails when a direction is missing one of the five required fields, when two directions share an id, when an id is not lowercase words joined by dashes, or when `pillars` names something other than sense, empower, or augment.
 - Some pages repeat the directions in their own words. When a direction is added, renamed, or removed, also update the Research page intro (`content/research/_index.md`, which says "five directions") and the topic lists on the Join Us page (`content/joinus/index.md`), which use the full titles.
+
+### <a name="research-feed"></a> Research feed for orsonxu.com
+- The Research section of Orson's own site, [orsonxu.com](https://orsonxu.com/), is drawn from this site, so nothing is typed twice. It shows each direction's four highlight cards and the papers marked `pi_site: true`. A change to one of those papers here, or to which papers they are, shows there after that site's next rebuild. It checks for changes once a day. A paper that drops out of a direction's four cards also leaves his site, unless it has `pi_site: true`.
+- The link between the two sites is one generated file, [sea-lab.space/research/feed.json](https://sea-lab.space/research/feed.json). It lists the Research page's directions, each direction's highlight cards in the order the Research page shows them, the papers marked `pi_site: true`, and a record of each of those papers.
+- What reaches orsonxu.com from a paper's `index.md` and folder: `title`, `authors`, `date`, `publication`, `publication_short`, `doi`, `links`, `awards`, `directions`, `highlight`, `highlight_rank`, `pi_site`, and `featured.png`. A typo fixed here is fixed there.
+- Every deploy writes the file from `layouts/_default/research-feed.json`. `content/research-feed.md` only tells Hugo to make it. Neither needs editing when a paper is added.
+- orsonxu.com depends on the field names in the file. Adding a field is safe. Before renaming or removing one, read the note at the top of the template.
+- A change merged to `main` here reaches orsonxu.com within a day, without a review in that site's repository. Treat the fields listed above with that in mind.
 
 ### <a name="add-award"></a> Add an award badge
 - Awards are not in the bib. Add them to the paper's `index.md`:

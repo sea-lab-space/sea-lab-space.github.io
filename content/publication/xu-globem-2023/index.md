@@ -65,6 +65,7 @@ directions:
 selected: true
 highlight: human-centered-evaluation
 highlight_rank: 1
+pi_site: true
 awards:
 - "distinguished paper award"
 ---

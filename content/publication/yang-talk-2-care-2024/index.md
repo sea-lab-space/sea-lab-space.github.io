@@ -51,4 +51,5 @@ directions:
 selected: true
 highlight: clinician-ai-collaboration
 highlight_rank: 3
+pi_site: true
 ---

@@ -42,8 +42,11 @@ abstract: Explainable AI (XAI) has established itself as an important component 
 links:
 - name: URL
   url: https://dl.acm.org/doi/10.1145/3544548.3581500
+- name: Video
+  url: https://vimeo.com/867729764
 directions:
   - beyond-health
+pi_site: true
 awards:
 - "honorable mention award"
 ---
