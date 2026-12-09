@@ -75,8 +75,8 @@ pi:
   # Also name him as the lab's founder in the structured data.
   founder: true
 
-# Pages on this domain that are built outside this repository (project sites
-# that live in their own repositories under the sea-lab-space organization).
+# Project pages built outside Hugo, served by separate repositories or
+# included as standalone sites under static/.
 # They are added to sitemap.xml so search engines find them.
 external_pages:
   - url: /MIND/
@@ -87,3 +87,7 @@ external_pages:
     title: WatchGuardian project site
   - url: /More-Than-Decision-Support/
     title: More Than Decision Support project site
+  - url: /time2stop/
+    title: Time2Stop project site
+  - url: /beyond-the-clinic/
+    title: Beyond the Clinic project site
