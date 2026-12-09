@@ -92,6 +92,13 @@ def review_blocks(summary, pr_number, pr_url, ctx):
         title = f"<{summary['link']}|{title}>"
     venue = " · ".join(esc(p) for p in (summary.get("venue"), summary.get("date")) if p)
     requester = f"<@{ctx['requester']}>" if ctx.get("requester") else "someone on GitHub"
+    fields = [
+        {"type": "mrkdwn", "text": "*Research directions*\n" + esc(", ".join(summary.get("direction_titles") or []))},
+        {"type": "mrkdwn", "text": f"*Requested by*\n{requester}"},
+    ]
+    if summary.get("project_site"):
+        # A click on the paper will open this, so the admin should check it.
+        fields.append({"type": "mrkdwn", "text": f"*Project website*\n<{summary['project_site']}>"})
 
     notes = []
     if summary.get("looked_up_doi"):
@@ -122,13 +129,7 @@ def review_blocks(summary, pr_number, pr_url, ctx):
     return [
         {"type": "header", "text": {"type": "plain_text", "text": "New publication request"}},
         {"type": "section", "text": {"type": "mrkdwn", "text": f"*{title}*\n{esc(shown)}\n_{venue}_"}},
-        {
-            "type": "section",
-            "fields": [
-                {"type": "mrkdwn", "text": "*Research directions*\n" + esc(", ".join(summary.get("direction_titles") or []))},
-                {"type": "mrkdwn", "text": f"*Requested by*\n{requester}"},
-            ],
-        },
+        {"type": "section", "fields": fields},
         {"type": "context", "elements": [{"type": "mrkdwn", "text": " ".join(notes)}]},
         {
             "type": "actions",

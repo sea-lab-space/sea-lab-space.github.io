@@ -58,9 +58,10 @@ The quickest way to add a new paper. You don't need this repository on your comp
 - In Slack, type `/add-paper`. Or mention `@SEA Lab Website` in a channel it has been invited to, and press the button it replies with.
 - Paste the paper's BibTeX entry, a DOI, or an arXiv link. One paper per request.
 - Pick its research directions, the main one first. They are described in `data/research_directions.yaml` and under [Categorize a publication](#categorize-pub).
-- If you sent a DOI, or BibTeX without an abstract, paste the abstract in the last box.
+- If you sent a DOI, or BibTeX without an abstract, paste the abstract in the **Abstract** box.
+- If the paper has its own project website, such as `https://sea-lab.space/MIND/`, paste its full address in **Project website**. The bot writes it as `url_project` (see the next section), so a click on the paper opens that website. Leave the box empty otherwise.
 - Press **Send for approval**. The bot sets the citation key, writes lab members' names the way that links to their profiles, and opens a pull request. A website admin gets a card in Slack and approves or declines it. The bot tells you the result, in a direct message or in the thread where you mentioned it. An approved paper is on the site about five minutes later.
-- The bot only adds new papers. An award badge, a `featured.png`, a project link, or a fix to a paper that is already listed is done by hand, as described below.
+- The bot only adds new papers. An award badge, a `featured.png`, a code or dataset link, a project website for a paper that is already listed, or any other fix to a listed paper is done by hand, as described below.
 - Setup and upkeep of the bot are in [slack-bot/README.md](slack-bot/README.md).
 
 ### List in the [Publication Page](https://sea-lab.space/publication/)

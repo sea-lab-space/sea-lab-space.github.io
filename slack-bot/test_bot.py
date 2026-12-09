@@ -56,17 +56,19 @@ class FakeWeb:
         return io.BytesIO(b"")
 
 
-def submission(entry, directions=("personal-health-agents",), abstract=None, where=None):
+def submission(entry, directions=("personal-health-agents",), abstract=None, where=None, project_site=None):
+    """A sent form. Without project_site it is a form from before that box existed."""
+    values = {
+        "entry": {"value": {"value": entry}},
+        "directions": {"value": {"selected_options": [{"value": d} for d in directions]}},
+        "abstract": {"value": {"value": abstract}},
+    }
+    if project_site is not None:
+        values["project_site"] = {"value": {"value": project_site}}
     return {
         "callback_id": "publication_submit",
         "private_metadata": json.dumps(where or {}),
-        "state": {
-            "values": {
-                "entry": {"value": {"value": entry}},
-                "directions": {"value": {"selected_options": [{"value": d} for d in directions]}},
-                "abstract": {"value": {"value": abstract}},
-            }
-        },
+        "state": {"values": values},
     }
 
 
@@ -164,6 +166,33 @@ class BotTest(unittest.TestCase):
         sent = self.client.chat_postMessage.call_args.kwargs
         self.assertEqual((sent["channel"], sent["thread_ts"]), ("CLAB", "5.6"))
 
+    def test_the_form_has_an_optional_project_website_box(self):
+        bot.on_command(self.ack, {"trigger_id": "T", "user_id": "UMEMBER"}, self.client, self.respond)
+        blocks = self.client.views_open.call_args.kwargs["view"]["blocks"]
+        (box,) = [b for b in blocks if b.get("block_id") == "project_site"]
+        self.assertIs(box["optional"], True)
+        self.assertEqual(box["element"]["type"], "url_text_input")
+        self.assertEqual(box["element"]["action_id"], "value")
+
+    def test_a_project_website_is_passed_on_to_the_workflow(self):
+        view = submission("@article{x, title={T}}", project_site="  https://sea-lab.space/MIND/ ")
+        bot.on_submit(self.ack, {"user": {"id": "UMEMBER"}}, view, self.client)
+        self.assertEqual(self.ack.calls, [{"args": ()}])
+        self.assertEqual(self.web.github[0]["body"]["inputs"]["project_site"], "https://sea-lab.space/MIND/")
+
+    def test_an_empty_or_missing_project_website_sends_no_input(self):
+        for project_site in (None, "", "   "):
+            self.web.github.clear()
+            bot.on_submit(self.ack, {"user": {"id": "UMEMBER"}}, submission("@article{x, title={T}}", project_site=project_site), self.client)
+            self.assertNotIn("project_site", self.web.github[0]["body"]["inputs"], repr(project_site))
+
+    def test_a_project_website_that_is_not_a_web_address_is_sent_back(self):
+        view = submission("@article{x, title={T}}", project_site="sea-lab.space/MIND")
+        bot.on_submit(self.ack, {"user": {"id": "UMEMBER"}}, view, self.client)
+        self.assertEqual(self.ack.last["response_action"], "errors")
+        self.assertIn("project_site", self.ack.last["errors"])
+        self.assertEqual(self.web.github, [])
+
     def test_a_doi_is_accepted_and_from_add_paper_the_confirmation_is_a_direct_message(self):
         view = submission("https://doi.org/10.1145/3613904.3642000", where={"reply_channel": "UMEMBER"})
         bot.on_submit(self.ack, {"user": {"id": "UMEMBER"}}, view, self.client)
@@ -249,6 +278,24 @@ class BotTest(unittest.TestCase):
             bot.load_env(path)
             self.assertEqual(os.environ["GITHUB_TOKEN"], "github-test")
             self.assertEqual(os.environ["SLACK_APP_TOKEN"], "xapp-from-file")
+
+
+class ApprovalCardTest(unittest.TestCase):
+    """notify.py's card in the admins' channel (built only, nothing is sent)."""
+
+    def card_fields(self, summary):
+        import notify
+
+        blocks = notify.review_blocks(summary, "12", "https://github.com/o/r/pull/12", {"requester": "UMEMBER"})
+        return [b for b in blocks if b["type"] == "section" and "fields" in b][0]["fields"]
+
+    def test_the_card_shows_the_project_website_when_there_is_one(self):
+        fields = self.card_fields({"title": "T", "direction_titles": ["X"], "project_site": "https://sea-lab.space/MIND/"})
+        self.assertEqual(fields[-1]["text"], "*Project website*\n<https://sea-lab.space/MIND/>")
+
+    def test_without_one_the_card_has_only_directions_and_requester(self):
+        fields = self.card_fields({"title": "T", "direction_titles": ["X"], "project_site": ""})
+        self.assertEqual([f["text"].split("\n")[0] for f in fields], ["*Research directions*", "*Requested by*"])
 
 
 class RoutingTest(unittest.TestCase):
