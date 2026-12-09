@@ -28,8 +28,7 @@ doi: 10.48550/ARXIV.2605.03882
 links:
 - name: URL
   url: https://arxiv.org/abs/2605.03882
-- name: Project Website
-  url: https://sea-lab.space/deco/
+url_project: https://sea-lab.space/deco/
 directions:
   - interaction-techniques
   - personal-health-agents
