@@ -1,0 +1,21 @@
+{{- /*
+  The highlight cards of one research direction, in display order.
+
+  Input:   (dict "id" <direction id> "selected" <the selected publications>)
+  Returns: up to 4 publication pages.
+
+  The 4-card rule: the 4 most recent papers whose `highlight` names the
+  direction, ordered by `highlight_rank` (1 first), then any unranked ones,
+  newest first. See "Categorize a publication" in the README.
+
+  Shared by the Research page's overview (blocks/research_directions.html) and
+  the research feed (_default/research-feed.json), so both always show the same
+  cards.
+*/ -}}
+{{- $top := first 4 (where .selected "Params.highlight" .id).ByDate.Reverse -}}
+{{- $ranked := sort (where $top "Params.highlight_rank" "!=" nil) "Params.highlight_rank" "asc" -}}
+{{- $unranked := (complement $ranked $top).ByDate.Reverse -}}
+{{- $cards := slice -}}
+{{- range $ranked }}{{ $cards = $cards | append . }}{{ end -}}
+{{- range $unranked }}{{ $cards = $cards | append . }}{{ end -}}
+{{- return $cards -}}

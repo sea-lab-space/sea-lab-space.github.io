@@ -17,8 +17,9 @@ How the site decides "which paper goes where":
       highlight: personal-health-agents   # optional, a top card there
       highlight_rank: 1             # optional, order among those cards
       authors_display: "Rui Yang et al."  # optional, short author line
+      pi_site: true                 # optional, also list it on orsonxu.com
 
-  * `selected`, `highlight` and `highlight_rank` are Orson's decisions. Each
+  * `selected`, `highlight`, `highlight_rank` and `pi_site` are Orson's decisions. Each
     Research page direction shows at most 4 highlight cards. When more papers than
     that name the same highlight, the 4 most recent by `date` show, ordered by
     `highlight_rank` (unranked cards last, newest first).
@@ -37,8 +38,8 @@ Fails (exit 1) when:
   6. `highlight_rank` is set without `highlight`.
   7. Two papers share a `highlight_rank` within the same direction.
   8. A field has the wrong type: `directions` must be a list of strings,
-     `selected` true or false, `highlight` and `authors_display` strings, and
-     `highlight_rank` a whole number from 1 up.
+     `selected` and `pi_site` true or false, `highlight` and `authors_display`
+     strings, and `highlight_rank` a whole number from 1 up.
 
 Warns (printed, but the check still passes) when:
   ("Research page direction" below means neither hidden nor research_page: false.)
@@ -46,7 +47,9 @@ Warns (printed, but the check still passes) when:
   * a Research page direction has more than 4 highlights (it names the 4 that show),
   * a Research page direction has no highlights at all,
   * a highlighted paper has no featured image (featured.png or similar) in
-    its folder, so its Research card shows a plain placeholder.
+    its folder, so its Research card shows a plain placeholder,
+  * a paper with `pi_site: true` has no featured image, so its card on
+    orsonxu.com has no figure.
 
 New folders from the bib-import pull request have no `directions` yet, so
 they fail this check until someone adds them. That is intended: the lab
@@ -308,6 +311,16 @@ def check_publication(page, directions, report):
         report.error(where, f"'selected' must be true or false, found {type_name(selected)} "
                             f"({selected!r}). Write it without quotes.")
 
+    # 8: pi_site. The paper is also listed on Orson's own site, which reads
+    # /research/feed.json (see "Research feed" in README.md).
+    pi_site = fm.get("pi_site")
+    if pi_site is not None and not isinstance(pi_site, bool):
+        report.error(where, f"'pi_site' must be true or false, found {type_name(pi_site)} "
+                            f"({pi_site!r}). Write it without quotes.")
+    elif pi_site is True and not has_featured_image(page.parent, fm):
+        report.warn(where, "'pi_site' is true but the folder has no featured image "
+                           "(featured.png), so the paper's card on orsonxu.com has no figure.")
+
     # 5 and 8: highlight
     highlight = fm.get("highlight")
     if highlight is not None:
@@ -462,9 +475,11 @@ def main():
     visible = sum(1 for d in directions.values() if on_research_page(d))
     selected = sum(1 for p in papers if p["fm"].get("selected") is True or p["highlight"])
     highlights = sum(1 for p in papers if p["highlight"])
+    pi_site = sum(1 for p in papers if p["fm"].get("pi_site") is True)
     print(f"Publication directions check passed: {len(directions)} directions "
           f"({visible} on the Research page), {len(papers)} publications, {selected} selected, "
-          f"{highlights} highlights, {len(report.warnings)} warnings.")
+          f"{highlights} highlights, {pi_site} also on orsonxu.com, "
+          f"{len(report.warnings)} warnings.")
     return 0
 
 
