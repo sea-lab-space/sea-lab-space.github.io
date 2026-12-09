@@ -17,7 +17,7 @@ How the site decides "which paper goes where":
       highlight: personal-health-agents   # optional, a top card there
       highlight_rank: 1             # optional, order among those cards
       authors_display: "Rui Yang et al."  # optional, short author line
-      pi_site: true                 # optional, also list it on orsonxu.com
+      pi_site: true                 # optional, no effect today (README, "Research feed")
 
   * `selected`, `highlight`, `highlight_rank` and `pi_site` are Orson's decisions. Each
     Research page direction shows at most 4 highlight cards. When more papers than
@@ -44,14 +44,14 @@ Fails (exit 1) when:
 Warns (printed, but the check still passes) when:
   ("Research page direction" below means neither hidden nor research_page: false.)
   * a Research page direction has no `number` or no `pillars`,
-  * a Research page direction has more than 4 highlights (it names the 4 that show),
-    and a highlight that does not show has no `pi_site: true`, so it is not on
-    orsonxu.com either,
+  * a Research page direction has more than 4 highlights (it names the 4 that show
+    and the ones that do not; those are not on orsonxu.com either),
   * a Research page direction has no highlights at all,
   * a highlighted paper has no featured image (featured.png or similar) in
     its folder, so its Research card shows a plain placeholder,
   * a paper with `pi_site: true` has no featured image, so its card on
-    orsonxu.com has no figure.
+    orsonxu.com would have no figure if that site's extra group is switched
+    back on.
 
 New folders from the bib-import pull request have no `directions` yet, so
 they fail this check until someone adds them. That is intended: the lab
@@ -313,15 +313,17 @@ def check_publication(page, directions, report):
         report.error(where, f"'selected' must be true or false, found {type_name(selected)} "
                             f"({selected!r}). Write it without quotes.")
 
-    # 8: pi_site. The paper is also listed on Orson's own site, which reads
-    # /research/feed.json (see "Research feed" in README.md).
+    # 8: pi_site. Marks the paper for an extra group on Orson's own site, which
+    # reads /research/feed.json. That group is switched off there, so the flag
+    # has no effect today (see "Research feed" in README.md).
     pi_site = fm.get("pi_site")
     if pi_site is not None and not isinstance(pi_site, bool):
         report.error(where, f"'pi_site' must be true or false, found {type_name(pi_site)} "
                             f"({pi_site!r}). Write it without quotes.")
     elif pi_site is True and not has_featured_image(page.parent, fm):
         report.warn(where, "'pi_site' is true but the folder has no featured image "
-                           "(featured.png), so the paper's card on orsonxu.com has no figure.")
+                           "(featured.png), so the paper's card on orsonxu.com would have "
+                           "no figure if that site's extra group is switched back on.")
 
     # 5 and 8: highlight
     highlight = fm.get("highlight")
@@ -405,12 +407,9 @@ def check_highlights(papers, directions, report):
             if shown and hidden and min(p["date"] for p in shown) == hidden[0]["date"]:
                 tie = " Some papers at the cut-off share a date, so which of them shows may vary."
             report.warn(where, f"Research page direction '{did}' has {len(cards)} highlights, but "
-                               f"only the {MAX_HIGHLIGHTS} most recent show: {names}. Not shown: "
+                               f"only the {MAX_HIGHLIGHTS} most recent show: {names}. Not shown "
+                               f"here, and so not on orsonxu.com either: "
                                f"{', '.join(p['folder'].name for p in hidden)}.{tie}")
-            leaving = [p["folder"].name for p in hidden if p["fm"].get("pi_site") is not True]
-            if leaving:
-                report.warn(where, f"Not shown in '{did}' and without 'pi_site: true', so also "
-                                   f"not on orsonxu.com: {', '.join(leaving)}.")
 
         for p in cards:
             if not has_featured_image(p["folder"], p["fm"]):
@@ -484,7 +483,7 @@ def main():
     pi_site = sum(1 for p in papers if p["fm"].get("pi_site") is True)
     print(f"Publication directions check passed: {len(directions)} directions "
           f"({visible} on the Research page), {len(papers)} publications, {selected} selected, "
-          f"{highlights} highlights, {pi_site} also on orsonxu.com, "
+          f"{highlights} highlights, {pi_site} marked pi_site, "
           f"{len(report.warnings)} warnings.")
     return 0
 

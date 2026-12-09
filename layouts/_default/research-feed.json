@@ -12,7 +12,9 @@
       in display order (functions/direction_highlights.html, the same cards as
       the Research page's overview).
     - `pi_site`: the ids of papers with `pi_site: true` in their front matter,
-      newest first. Orson's site lists them after the directions.
+      newest first. Orson's site can list them in a group after the
+      directions. That group is switched off there, so today nothing reads
+      this list (README, "Research feed for orsonxu.com").
     - `papers`: one record for each paper named above, keyed by its folder name.
 
   Rules for editing this template:
