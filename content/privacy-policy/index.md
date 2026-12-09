@@ -1,5 +1,7 @@
 ---
 title: Privacy Policy
+# Shown by search engines and link previews, not on the page itself.
+description: "How the SEA Lab at Columbia University handles data on this website and in its research studies, following the Columbia University Irving Medical Center privacy policy."
 date: 2025-03-23
 type: landing
 

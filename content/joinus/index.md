@@ -1,5 +1,7 @@
 ---
 title: Join Us
+# Shown by search engines and link previews, not on the page itself.
+description: "Openings at the SEA Lab at Columbia University for postdoctoral researchers, PhD students, and visiting roles, with answers to common questions about joining the lab."
 date: 2024-09-30
 
 type: landing

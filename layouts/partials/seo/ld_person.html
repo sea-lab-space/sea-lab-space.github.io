@@ -1,0 +1,24 @@
+{{- /*
+  One author of a paper, as a structured data Person.
+  Input: the author's name exactly as written on the paper.
+  Returns a dict.
+  * The PI gets the id his own site uses (pi.id in data/site_entity.yaml), so
+    both sites name the same person.
+  * A lab member (a folder in content/authors/) gets an id and a link to
+    their profile here.
+  * Anyone else is a name only. We do not guess at other people's profiles.
+*/ -}}
+{{- $name := trim (string .) " " -}}
+{{- $slug := replaceRE `\s+` "-" (lower $name) -}}
+{{- $pi := site.Data.site_entity.pi -}}
+{{- $node := dict "@type" "Person" "name" $name -}}
+{{- $url := partialCached "functions/lab_member_url.html" $name $name -}}
+{{- if $url -}}
+  {{- $abs := $url | absURL -}}
+  {{- if eq $slug $pi.author -}}
+    {{- $node = merge $node (dict "@id" $pi.id "url" $pi.url "sameAs" (slice $abs)) -}}
+  {{- else -}}
+    {{- $node = merge $node (dict "@id" (print $abs "#person") "url" $abs) -}}
+  {{- end -}}
+{{- end -}}
+{{- return $node -}}

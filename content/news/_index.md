@@ -1,5 +1,7 @@
 ---
 title: Lab News
+# Shown by search engines and link previews, not on the page itself.
+description: "News from the SEA Lab at Columbia University: new papers, awards, and other lab updates."
 
 # A landing page, like the homepage. It reuses the homepage's Lab News block
 # (`layouts/partials/blocks/news.html`) to list every item in `data/news.yaml`,

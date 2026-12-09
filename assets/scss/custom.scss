@@ -1773,3 +1773,112 @@ html {
     min-width: 0;
   }
 }
+
+// ---------------------------------------------------------------------------
+// Paper pages, direction pages and member profiles: the additions made for
+// search and AI discoverability (README, "Search and AI discoverability").
+// ---------------------------------------------------------------------------
+
+// Paper page (layouts/publication/single.html). "Abstract" and "Related papers
+// from the lab" are <h2>s, for a clean heading outline, with the size, weight
+// and spacing of the theme's <h3>, which "Abstract" was before.
+.pub-section-heading {
+  margin-top: 1.5rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.pub-related {
+  margin-top: 2.5rem;
+
+  ul {
+    padding-left: 1.2rem;
+  }
+
+  li {
+    margin-bottom: 0.5rem;
+  }
+}
+
+.pub-related__venue {
+  display: block;
+  font-size: 0.8rem;
+  color: rgba(0, 0, 0, 0.54);
+}
+
+.pub-related__more {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+// Member profile (layouts/partials/blocks/v1/about.html). The name is the
+// page's <h1>. These are the theme's `.portrait-title h2` values, so the name
+// looks as it did when it was an <h2>.
+.portrait-title h1 {
+  margin: 20px 0 10px;
+  font-size: 1.75em;
+  font-weight: 300;
+  color: #000;
+}
+
+// Direction page, /research/<id>/ (layouts/research/single.html). The paper
+// cards and the paper rows bring their own styles from the Research and
+// Publications pages. What is here is the page frame around them.
+.direction-page {
+  padding-bottom: 3rem;
+
+  h1 {
+    margin-top: 0;
+  }
+}
+
+.direction-page__crumb {
+  margin: 0 0 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.direction-page__lead {
+  margin: 0.75rem 0 0;
+}
+
+.direction-page__section {
+  margin-top: 3rem;
+
+  > h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.75rem;
+  }
+}
+
+.direction-page__note {
+  margin: 0 0 1rem;
+  font-size: 0.8rem;
+}
+
+// People, resources and the other directions: plain lists that flow into as
+// many columns as fit.
+.direction-page__people,
+.direction-page__resources,
+.direction-page__others {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 0.75rem 1.5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.direction-page__resources {
+  grid-template-columns: minmax(0, 1fr);
+
+  a {
+    overflow-wrap: anywhere;
+  }
+}
+
+.direction-page__role {
+  display: block;
+  font-size: 0.8rem;
+  color: rgba(0, 0, 0, 0.54);
+}

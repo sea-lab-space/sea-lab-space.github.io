@@ -19,7 +19,10 @@ removePathAccents: true
 ## ADVANCED
 ############################
 
-enableGitInfo: false
+# Each page's last-modified date is the date of the last commit that touched
+# its file. sitemap.xml and the structured data use it (layouts/partials/seo/
+# lastmod.html). The deploy workflow checks out the full history for this.
+enableGitInfo: true
 summaryLength: 30
 pagination:
   disableAliases: false
@@ -36,8 +39,20 @@ permalinks:
   publication_types: '/publication-type/:slug/'
 disableAliases: false
 outputs:
-  home: [HTML, RSS, JSON, WebAppManifest]
+  # `llms` is /llms.txt, a short plain-text guide to the site for AI
+  # assistants (layouts/index.llms.txt).
+  home: [HTML, RSS, JSON, WebAppManifest, llms]
   section: [HTML, RSS]
+  # No RSS feed per author or per taxonomy: nobody subscribes to them, and
+  # there are several hundred.
+  taxonomy: [HTML]
+  term: [HTML]
+outputFormats:
+  llms:
+    mediaType: text/plain
+    baseName: llms
+    isPlainText: true
+    notAlternative: true
 imaging:
   resampleFilter: lanczos
   quality: 75

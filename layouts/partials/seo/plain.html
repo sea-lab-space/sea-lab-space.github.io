@@ -1,0 +1,6 @@
+{{- /*
+  Turn a Markdown or HTML string into one line of plain text.
+  Input: a string. Returns a string with tags removed, entities decoded, and
+  runs of whitespace collapsed to single spaces.
+*/ -}}
+{{- return (trim (replaceRE `\s+` " " (string . | markdownify | plainify | htmlUnescape)) " ") -}}

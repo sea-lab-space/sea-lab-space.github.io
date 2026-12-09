@@ -1,0 +1,100 @@
+{{- /*
+  Structured data (JSON-LD) for one page: a single <script> holding a graph
+  of linked things, so search engines and AI assistants can tell who the lab
+  is, who is in it, and what each paper is.
+
+  Site override of `jsonld/main.html` from the theme's blox-seo module. The
+  theme's version described a paper with one author, the wrong date, and the
+  lab as publisher, and described the lab by name and logo only. Called from
+  layouts/partials/seo_tags.html, for indexable pages only, with
+  (dict "page" <page> "summary" <description>).
+
+  Every page gets a WebPage node that belongs to the site (WebSite) and is
+  published by the lab, plus breadcrumbs. On top of that:
+    homepage               the lab in full (seo/ld_org.html) and the WebSite
+    /people/               the lab in full, with its members and alumni
+    a member profile       a ProfilePage about that Person (seo/ld_member.html)
+    a paper                a ScholarlyArticle (seo/ld_article.html)
+    /publication/          a list of every paper
+    /research/             the set of research directions
+    /research/<id>/        one direction and its papers
+  All text comes from front matter and the data files, never from this
+  template, so the structured data cannot drift from what the page shows.
+  The identifiers (`@id`) are permanent: see seo/ld_ids.html.
+
+  The nodes are built as dicts and printed with `jsonify`, which escapes
+  quotes and special characters. Do not write JSON by hand here.
+*/ -}}
+{{- $page := .page -}}
+{{- $desc := .summary -}}
+{{- $ids := partialCached "seo/ld_ids.html" $page -}}
+{{- $org_ref := partial "seo/ld_org_ref.html" $page -}}
+{{- $title := partial "blox-core/functions/get_page_title" $page -}}
+{{- $lastmod := partial "seo/lastmod.html" $page -}}
+{{- $is_member := partial "seo/is_member.html" $page -}}
+{{- $is_paper := and $page.IsPage (eq $page.Type "publication") -}}
+{{- $pubs := (where site.RegularPages "Section" "publication").ByDate.Reverse -}}
+{{- $graph := slice -}}
+
+{{- /* The page itself. */ -}}
+{{- $web := dict "@type" "WebPage" "@id" (print $page.Permalink "#webpage") "url" $page.Permalink "name" $title "isPartOf" (dict "@id" $ids.website) "publisher" (dict "@id" $ids.org) "inLanguage" "en" -}}
+{{- with $desc }}{{ $web = merge $web (dict "description" .) }}{{ end -}}
+{{- if not $lastmod.IsZero }}{{ $web = merge $web (dict "dateModified" ($lastmod.Format "2006-01-02")) }}{{ end -}}
+{{- $crumbs := partial "seo/ld_breadcrumbs.html" $page -}}
+{{- with $crumbs }}{{ $web = merge $web (dict "breadcrumb" (dict "@id" (index . "@id"))) }}{{ end -}}
+
+{{- if $page.IsHome -}}
+  {{- $site := dict "@type" "WebSite" "@id" $ids.website "url" site.BaseURL "name" site.Title "publisher" (dict "@id" $ids.org) "inLanguage" "en" -}}
+  {{- with site.Data.site_entity.organization.alternate_names }}{{ $site = merge $site (dict "alternateName" .) }}{{ end -}}
+  {{- $web = merge $web (dict "about" (dict "@id" $ids.org)) -}}
+  {{- $graph = $graph | append $site (partial "seo/ld_org.html" $page) -}}
+
+{{- else if $is_member -}}
+  {{- $person := partial "seo/ld_member.html" $page -}}
+  {{- $web = merge $web (dict "@type" "ProfilePage" "mainEntity" (dict "@id" (index $person "@id"))) -}}
+  {{- $graph = $graph | append $person -}}
+
+{{- else if $is_paper -}}
+  {{- $article := partial "seo/ld_article.html" (dict "page" $page "full" true) -}}
+  {{- $web = merge $web (dict "mainEntity" (dict "@id" (index $article "@id"))) -}}
+  {{- $graph = $graph | append $article -}}
+
+{{- else if and $page.IsSection (eq $page.Section "publication") -}}
+  {{- $items := slice -}}
+  {{- range $i, $p := $pubs -}}
+    {{- $items = $items | append (dict "@type" "ListItem" "position" (add $i 1) "item" (partial "seo/ld_article.html" (dict "page" $p "full" false))) -}}
+  {{- end -}}
+  {{- $web = merge $web (dict "@type" "CollectionPage" "about" (dict "@id" $ids.org) "mainEntity" (dict "@type" "ItemList" "name" "Publications of the SEA Lab" "numberOfItems" (len $pubs) "itemListElement" $items)) -}}
+
+{{- else if and $page.IsSection (eq $page.Section "research") -}}
+  {{- $terms := slice -}}
+  {{- range site.Data.research_directions.directions -}}
+    {{- $d := partial "seo/direction.html" .id -}}
+    {{- if $d.has_page }}{{ $terms = $terms | append (partial "seo/ld_direction.html" (dict "id" .id "full" true)) }}{{ end -}}
+  {{- end -}}
+  {{- $set := dict "@type" "DefinedTermSet" "@id" $ids.directions "name" "SEA Lab research directions" "url" $page.Permalink "publisher" (dict "@id" $ids.org) "hasDefinedTerm" $terms -}}
+  {{- $web = merge $web (dict "@type" "CollectionPage" "about" (dict "@id" $ids.org) "mainEntity" (dict "@id" $ids.directions)) -}}
+  {{- $graph = $graph | append $set -}}
+
+{{- else if and (eq $page.Section "research") $page.Params.direction -}}
+  {{- $id := $page.Params.direction -}}
+  {{- $term := partial "seo/ld_direction.html" (dict "id" $id "full" true) -}}
+  {{- $items := slice -}}
+  {{- range $i, $p := where $pubs "Params.directions" "intersect" (slice $id) -}}
+    {{- $items = $items | append (dict "@type" "ListItem" "position" (add $i 1) "item" (partial "seo/ld_article.html" (dict "page" $p "full" false))) -}}
+  {{- end -}}
+  {{- $web = merge $web (dict "@type" "CollectionPage" "about" (dict "@id" (index $term "@id")) "mainEntity" (dict "@type" "ItemList" "name" (printf "SEA Lab publications on %s" (index $term "name")) "numberOfItems" (len $items) "itemListElement" $items)) -}}
+  {{- $graph = $graph | append $term -}}
+
+{{- else if and (eq $page.Kind "page") (eq $page.Section "people") -}}
+  {{- $web = merge $web (dict "@type" "CollectionPage" "about" (dict "@id" $ids.org)) -}}
+  {{- $graph = $graph | append (partial "seo/ld_org.html" $page) -}}
+{{- end -}}
+
+{{- /* Pages that do not print the lab in full still say who it is. */ -}}
+{{- $has_org := or $page.IsHome (and (eq $page.Kind "page") (eq $page.Section "people")) -}}
+{{- if not $has_org }}{{ $graph = $graph | append $org_ref }}{{ end -}}
+
+{{- $graph = $graph | append $web -}}
+{{- with $crumbs }}{{ $graph = $graph | append . }}{{ end -}}
+<script type="application/ld+json">{{ dict "@context" "https://schema.org" "@graph" $graph | jsonify | safeJS }}</script>

@@ -1,0 +1,158 @@
+{{- define "main" -}}
+
+{{- /*
+  A paper's own page, /publication/<folder>/. It is also the lab's project
+  page: one template for every paper, filled from the paper's front matter.
+
+  Site override of the theme's `publication/single.html`, copied from
+  blox-bootstrap v5 at the pinned commit 41bd113535e8. The header (title,
+  authors, date, buttons, figure), the abstract and the Type and Publication
+  rows look as they did. What is added, all from data the site already has:
+    * Research direction: each of the paper's `directions`, linked to that
+      direction's page (/research/<id>/). Hidden directions are skipped.
+    * Award: the paper's `awards`, as named in data/awards.yaml.
+    * Code, Dataset, Project: the paper's `links` of those kinds
+      (seo/resources.html says which link names count).
+    * More papers in this research direction: up to 5 other papers in the
+      same directions. Papers sharing more directions come first, then papers
+      shown on the Research page, then newer ones. These link to the papers'
+      pages on this site, so that every paper page can be reached from other
+      pages. Search engines need that.
+  Text written in the paper's index.md below the front matter shows between
+  the rows and the related papers, as before. Use it for a longer project
+  description: `## Headings`, figures and links all work there.
+
+  The page is wrapped in <article>, and "Abstract" is an <h2> that keeps the
+  look of the theme's <h3> (`.pub-section-heading` in custom.scss), so the
+  heading outline is h1 (title) then h2.
+*/ -}}
+
+{{ $pub_type_csl := "" }}
+{{ $pub_type_display := "" }}
+{{ if .Params.publication_types }}
+  {{ if reflect.IsSlice .Params.publication_types }}
+    {{ $pub_type_csl = index .Params.publication_types 0 }}
+    {{ $pub_type_display = i18n (printf "pub_%s" (strings.Replace $pub_type_csl "-" "_")) | default (strings.Title $pub_type_csl) }}
+  {{ end }}
+{{ end }}
+
+{{- /* Directions with something to link to, in the paper's order. */ -}}
+{{- $pub_list := site.GetPage "/publication" -}}
+{{- $directions := slice -}}
+{{- range .Params.directions -}}
+  {{- $d := partial "seo/direction.html" . -}}
+  {{- if and $d (not $d.hidden) }}{{ $directions = $directions | append $d }}{{ end -}}
+{{- end -}}
+
+{{- $awards := slice -}}
+{{- range .Params.awards }}{{ with index site.Data.awards.awards (lower .) }}{{ $awards = $awards | append . }}{{ end }}{{ end -}}
+
+{{- $resources := partial "seo/resources.html" . -}}
+
+{{- /* More papers in the same directions, not this one. Papers that share
+       more of this paper's directions come first, then papers shown on the
+       Research page, then newer ones. */ -}}
+{{- $related := slice -}}
+{{- with .Params.directions -}}
+  {{- $mine := . -}}
+  {{- $scored := slice -}}
+  {{- range where (where site.RegularPages "Section" "publication") "Params.directions" "intersect" $mine -}}
+    {{- if ne . $ -}}
+      {{- $shared := len (intersect (.Params.directions | default slice) $mine) -}}
+      {{- $shown := 0 -}}
+      {{- if or .Params.selected .Params.highlight }}{{ $shown = 1 }}{{ end -}}
+      {{- $scored = $scored | append (dict "key" (printf "%02d%d%s" $shared $shown (.Date.Format "20060102")) "page" .) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- range first 5 (sort $scored "key" "desc") }}{{ $related = $related | append .page }}{{ end -}}
+{{- end -}}
+
+<article class="pub">
+
+  {{ partial "page_header.html" . }}
+
+  <div class="article-container">
+
+    {{ if .Params.abstract }}
+    <h2 class="pub-section-heading">{{ i18n "abstract" }}</h2>
+    <p class="pub-abstract">{{ .Params.abstract | markdownify }}</p>
+    {{ end }}
+
+    {{/* If the type is Uncategorized, hide the type. */}}
+    {{ if $pub_type_display }}
+    <div class="row">
+      <div class="col-md-1"></div>
+      <div class="col-md-10">
+        <div class="row">
+          <div class="col-12 col-md-3 pub-row-heading">{{ i18n "publication_type" }}</div>
+          <div class="col-12 col-md-9">
+            <a href="{{ $pub_list.RelPermalink }}#{{ $pub_type_csl | anchorize }}">
+              {{ $pub_type_display }}
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-1"></div>
+    </div>
+    <div class="d-md-none space-below"></div>
+    {{ end }}
+
+    {{ with .Params.publication }}
+      {{ partial "pub_row.html" (dict "label" (i18n "publication") "value" (. | markdownify)) }}
+    {{ end }}
+
+    {{ with $directions }}
+      {{- $links := slice -}}
+      {{- range . -}}
+        {{- $href := .url | default (printf "%s?direction=%s" $pub_list.Permalink .id) -}}
+        {{- $links = $links | append (printf `<a href="%s">%s</a>` ($href | relURL) (.title | htmlEscape)) -}}
+      {{- end -}}
+      {{ partial "pub_row.html" (dict "label" (cond (gt (len .) 1) "Research directions" "Research direction") "value" (delimit $links "<br>" | safeHTML)) }}
+    {{ end }}
+
+    {{ with $awards }}
+      {{- $names := slice -}}
+      {{- range . }}{{ $names = $names | append (printf "%s %s" .icon .display | htmlEscape) }}{{ end -}}
+      {{ partial "pub_row.html" (dict "label" (cond (gt (len .) 1) "Awards" "Award") "value" (delimit $names "<br>" | safeHTML)) }}
+    {{ end }}
+
+    {{ range $kind, $label := dict "code" "Code" "dataset" "Dataset" "project" "Project" }}
+      {{- $links := slice -}}
+      {{- range where $resources "kind" $kind -}}
+        {{- $links = $links | append (printf `<a href="%s" target="_blank" rel="noopener">%s</a>` .url (.url | htmlEscape)) -}}
+      {{- end -}}
+      {{ with $links }}
+        {{ partial "pub_row.html" (dict "label" $label "value" (delimit . "<br>" | safeHTML)) }}
+      {{ end }}
+    {{ end }}
+
+    <div class="space-below"></div>
+
+    <div class="article-style">{{ .Content }}</div>
+
+    {{ with $related }}
+    <section class="pub-related" aria-labelledby="related-papers">
+      <h2 class="pub-section-heading" id="related-papers">More papers in {{ cond (gt (len $directions) 1) "these research directions" "this research direction" }}</h2>
+      <ul>
+        {{- range . }}
+        <li>
+          <a href="{{ .RelPermalink }}">{{ .Title }}</a>
+          <span class="pub-related__venue">
+            {{- with .Params.publication_short | default .Params.publication }}{{ . | markdownify }}, {{ end }}{{ .Date.Format "2006" -}}
+          </span>
+        </li>
+        {{- end }}
+      </ul>
+      <p class="pub-related__more">
+        {{- range $i, $d := $directions }}
+          {{- with $d.url }}<a href="{{ . | relURL }}">All papers on {{ $d.title }} →</a><br>{{ end }}
+        {{- end }}
+      </p>
+    </section>
+    {{ end }}
+
+    {{ partial "page_footer" . }}
+
+  </div>
+</article>
+{{- end -}}

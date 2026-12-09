@@ -1,0 +1,32 @@
+{{- /*
+  sitemap.xml: the list of pages we ask search engines to index.
+
+  Only pages that layouts/partials/seo/indexable.html accepts are listed, so
+  the sitemap and the "noindex" tags never disagree. That leaves out the
+  several hundred auto-made co-author pages and Hugo's taxonomy lists.
+  <lastmod> comes from layouts/partials/seo/lastmod.html (the date of the last
+  real edit). <changefreq> and <priority> are left out on purpose: Google and
+  Bing ignore them.
+
+  `external_pages` in data/site_entity.yaml adds pages on this domain that are
+  built from other repositories (project sites such as /MIND/).
+*/ -}}
+{{ printf "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?>" | safeHTML }}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  {{- range site.Pages }}
+  {{- if and .Permalink (partial "seo/indexable.html" .) }}
+  {{- $lastmod := partial "seo/lastmod.html" . }}
+  <url>
+    <loc>{{ .Permalink }}</loc>
+    {{- if not $lastmod.IsZero }}
+    <lastmod>{{ $lastmod.Format "2006-01-02" }}</lastmod>
+    {{- end }}
+  </url>
+  {{- end }}
+  {{- end }}
+  {{- range site.Data.site_entity.external_pages }}
+  <url>
+    <loc>{{ .url | absURL }}</loc>
+  </url>
+  {{- end }}
+</urlset>

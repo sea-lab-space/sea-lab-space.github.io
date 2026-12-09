@@ -1,6 +1,9 @@
 ---
 # Leave the homepage title empty to use the site title
 title:
+# The homepage's title in the browser tab and in search results. It comes from
+# `organization.home_title` in data/site_entity.yaml (README, "Search and AI
+# discoverability").
 date: 2025-09-01
 type: landing
 

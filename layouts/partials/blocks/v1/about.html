@@ -3,7 +3,10 @@
      blox-bootstrap v5 at the pinned commit 41bd113535e8. It draws the top of
      every author page (layouts/authors/list.html). The only change: the photo
      is cropped to WebP, like the People page, instead of keeping the source
-     format. A PNG source made a 70-110 KB crop, the WebP is under 10 KB. */}}
+     format. A PNG source made a 70-110 KB crop, the WebP is under 10 KB.
+     Second change: the person's name is the page's <h1> (the theme used <h2>
+     and the page had no <h1>). It looks the same: custom.scss gives
+     `.portrait-title h1` the theme's `.portrait-title h2` style. */}}
 {{/* Documentation: https://hugoblox.com/blocks/ */}}
 {{/* License: https://github.com/HugoBlox/hugo-blox-builder/blob/main/LICENSE.md */}}
 
@@ -43,7 +46,7 @@
 
       <div class="portrait-title">
 
-        <h2>
+        <h1>
           {{- if $person.name_pronunciation -}}
             <ruby>
               <rb>{{ $person_page.Title }}</rb>
@@ -52,7 +55,7 @@
           {{- else -}}
             {{- $person_page.Title -}}
           {{- end -}}
-        </h2>
+        </h1>
 
         {{ with $person.role }}<h3>{{ . | markdownify | emojify }}</h3>{{ end }}
 
