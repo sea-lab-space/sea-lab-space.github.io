@@ -1,0 +1,56 @@
+name: Build and check the site
+
+# Runs on every pull request. It builds the site the way the deploy does and
+# then reads the built pages, so a change that would break the deploy, or that
+# would make the site harder for search engines and AI assistants to read,
+# shows up in review. It does not publish anything.
+#
+# Steps:
+#   - check_author_links.py and check_publication_directions.py, as in
+#     "Check author links".
+#   - hugo --minify with the same Hugo version as the deploy (publish.yaml).
+#     Keep the two version numbers the same.
+#   - check_seo.py on the built pages (see "Search and AI Discoverability" in
+#     README.md for what it checks).
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  WC_HUGO_VERSION: '0.126.3'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Full history: the sitemap takes each page's "last changed" date
+          # from git.
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet pyyaml
+      - run: python scripts/check_author_links.py
+      - run: python scripts/check_publication_directions.py
+      - name: Setup Hugo
+        uses: peaceiris/actions-hugo@v3
+        with:
+          hugo-version: ${{ env.WC_HUGO_VERSION }}
+          extended: true
+      - uses: actions/cache@v4
+        with:
+          path: /tmp/hugo_cache_runner/
+          key: ${{ runner.os }}-hugomod-${{ hashFiles('**/go.mod') }}
+          restore-keys: |
+            ${{ runner.os }}-hugomod-
+      - name: Build with Hugo
+        env:
+          HUGO_ENVIRONMENT: production
+        run: hugo --minify
+      - name: Check the built pages
+        run: python scripts/check_seo.py
