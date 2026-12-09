@@ -21,6 +21,8 @@ doi: 10.1145/3613904.3642747
 links:
 - name: URL
   url: https://dl.acm.org/doi/10.1145/3613904.3642747
+- name: Video
+  url: https://vimeo.com/918571832
 directions:
   - adaptive-interventions
 selected: true

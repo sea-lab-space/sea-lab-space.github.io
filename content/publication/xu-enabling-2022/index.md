@@ -41,6 +41,8 @@ abstract: We present a framework for gesture customization requiring minimal exa
 links:
 - name: URL
   url: https://dl.acm.org/doi/10.1145/3491102.3501904
+- name: Video
+  url: https://vimeo.com/695877692
 directions:
   - interaction-techniques
   - beyond-health

@@ -35,6 +35,8 @@ abstract: 'Smartphone overuse is related to a variety of issues such as lack of 
 links:
 - name: URL
   url: https://dl.acm.org/doi/10.1145/3491102.3517476
+- name: Video
+  url: https://vimeo.com/695856274
 directions:
   - adaptive-interventions
 pi_site: true
