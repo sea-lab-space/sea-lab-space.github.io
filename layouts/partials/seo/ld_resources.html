@@ -1,0 +1,19 @@
+{{- /*
+  A paper's code and datasets as structured data.
+  Input: a publication page. Returns a slice of dicts (possibly empty): a
+  SoftwareSourceCode for each code link and a Dataset for each dataset link,
+  named after the paper. Project sites and videos are ordinary links and are
+  not typed here. Each one points back to the paper (`subjectOf`). See
+  seo/resources.html for how links are sorted.
+*/ -}}
+{{- $p := . -}}
+{{- $article := print $p.Permalink "#article" -}}
+{{- $out := slice -}}
+{{- range partial "seo/resources.html" $p -}}
+  {{- if eq .kind "code" -}}
+    {{- $out = $out | append (dict "@type" "SoftwareSourceCode" "name" (printf "%s (code)" $p.Title) "codeRepository" .url "url" .url "subjectOf" (dict "@id" $article)) -}}
+  {{- else if eq .kind "dataset" -}}
+    {{- $out = $out | append (dict "@type" "Dataset" "name" (printf "%s (dataset)" $p.Title) "url" .url "subjectOf" (dict "@id" $article)) -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

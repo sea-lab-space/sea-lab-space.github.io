@@ -1,0 +1,18 @@
+{{- /*
+  Look up a research direction by id in data/research_directions.yaml.
+  Input: the id, e.g. "personal-health-agents".
+  Returns: a dict with the direction's fields plus
+    "has_page": true when the direction has its own page (/research/<id>/),
+    "url":      that page's absolute URL, or "" when it has none.
+  Returns an empty dict for an unknown id.
+*/ -}}
+{{- $id := string . -}}
+{{- $found := dict -}}
+{{- range site.Data.research_directions.directions -}}
+  {{- if eq .id $id -}}
+    {{- $url := "" -}}
+    {{- with site.GetPage (printf "/research/%s" $id) }}{{ $url = .Permalink }}{{ end -}}
+    {{- $found = merge . (dict "has_page" (ne $url "") "url" $url) -}}
+  {{- end -}}
+{{- end -}}
+{{- return $found -}}

@@ -1,0 +1,28 @@
+{{- /*
+  When did this page's content last change? Input: a page. Returns a time
+  (possibly the zero time). Used for <lastmod> in sitemap.xml and
+  `dateModified` in the structured data.
+
+  With `enableGitInfo: true` (config/_default/hugo.yaml) a page's `.Lastmod`
+  is the date of the last commit that touched its file, so it follows real
+  edits and nobody maintains it by hand. A `lastmod:` in front matter wins.
+
+  List pages show other pages' content, so they take the newest date among
+  what they list:
+  * the homepage: any page on the site,
+  * /publication/, /research/ and each research direction page: any paper,
+  * a member profile: the profile itself or any of the member's papers.
+*/ -}}
+{{- $t := .Lastmod -}}
+{{- $pool := slice -}}
+{{- if .IsHome -}}
+  {{- $pool = site.RegularPages -}}
+{{- else if or (eq .Section "research") (and .IsSection (eq .Section "publication")) -}}
+  {{- $pool = where site.RegularPages "Section" "publication" -}}
+{{- else if partial "seo/is_member.html" . -}}
+  {{- $pool = .Pages -}}
+{{- end -}}
+{{- range $pool -}}
+  {{- if .Lastmod.After $t }}{{ $t = .Lastmod }}{{ end -}}
+{{- end -}}
+{{- return $t -}}

@@ -1,5 +1,7 @@
 ---
 title: People
+# Shown by search engines and link previews, not on the page itself.
+description: "Current members and alumni of the SEA Lab at Columbia University, led by Xuhai “Orson” Xu."
 date: 2024-09-30
 
 type: landing

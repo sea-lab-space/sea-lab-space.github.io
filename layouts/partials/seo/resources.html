@@ -1,0 +1,32 @@
+{{- /*
+  The code, dataset and project links of a paper, sorted into kinds.
+  Input: a publication page.
+  Returns a slice of (dict "kind" "name" "url"), where kind is "code",
+  "dataset", "project", "video" or "other". The kind comes from the link's
+  `name` in the paper's `links:` (README, "Add A New Publication"):
+    Code, GitHub, Software, Repository   -> code
+    Dataset, Data, Benchmark             -> dataset
+    Project Website, Project, Website    -> project
+    Video, Talk, Demo                    -> video
+  The links that point to the paper itself (URL, arXiv, PDF, Preprint) are
+  left out. The theme's older `url_code`, `url_dataset`, `url_project` and
+  `url_video` fields are read too.
+*/ -}}
+{{- $out := slice -}}
+{{- $paper_links := slice "url" "arxiv" "pdf" "preprint" -}}
+{{- range .Params.links -}}
+  {{- $n := lower (.name | default "") -}}
+  {{- if and .url (not (in $paper_links $n)) -}}
+    {{- $kind := "other" -}}
+    {{- if findRE `code|github|software|repositor` $n }}{{ $kind = "code" }}
+    {{- else if findRE `data|benchmark` $n }}{{ $kind = "dataset" }}
+    {{- else if findRE `project|website|site` $n }}{{ $kind = "project" }}
+    {{- else if findRE `video|talk|demo` $n }}{{ $kind = "video" }}{{ end -}}
+    {{- $out = $out | append (dict "kind" $kind "name" .name "url" .url) -}}
+  {{- end -}}
+{{- end -}}
+{{- with .Params.url_code }}{{ $out = $out | append (dict "kind" "code" "name" "Code" "url" .) }}{{ end -}}
+{{- with .Params.url_dataset }}{{ $out = $out | append (dict "kind" "dataset" "name" "Dataset" "url" .) }}{{ end -}}
+{{- with .Params.url_project }}{{ $out = $out | append (dict "kind" "project" "name" "Project Website" "url" .) }}{{ end -}}
+{{- with .Params.url_video }}{{ $out = $out | append (dict "kind" "video" "name" "Video" "url" .) }}{{ end -}}
+{{- return $out -}}

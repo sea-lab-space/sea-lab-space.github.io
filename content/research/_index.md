@@ -1,6 +1,8 @@
 ---
 # Page title
 title: Research Directions
+# Shown by search engines and link previews, not on the page itself.
+description: "The SEA Lab's research directions at the intersection of human–computer interaction and AI for health: personal health agents, adaptive interventions for behavior change, clinician–AI collaboration, multimodal foundation models for health, and human-centered benchmarks and evaluation."
 # Page type - we want a landing page (such as a homepage)
 type: landing
 

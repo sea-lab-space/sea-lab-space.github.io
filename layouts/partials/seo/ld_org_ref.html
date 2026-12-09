@@ -1,0 +1,8 @@
+{{- /*
+  A short reference to the lab for use inside other structured data nodes.
+  Returns a dict with the lab's type, id, name and URL. The full description
+  of the lab is in ld_org.html and is printed on the homepage and People page.
+*/ -}}
+{{- $e := site.Data.site_entity.organization -}}
+{{- $ids := partialCached "seo/ld_ids.html" . -}}
+{{- return (dict "@type" ($e.type | default "Organization") "@id" $ids.org "name" $e.name "url" site.BaseURL) -}}

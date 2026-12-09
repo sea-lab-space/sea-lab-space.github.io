@@ -1,0 +1,56 @@
+{{- /*
+  The full structured data Person for a member profile page.
+  Input: the profile page (a folder in content/authors/). Returns a dict.
+
+  Read from the profile's front matter: title, role, interests, social links,
+  user_groups, the avatar image, and the bio text. A current member is
+  `affiliation`/`memberOf` the lab; someone in the Alumni group is `alumniOf`.
+  `name` is the name as written on papers when the person has one on the
+  site, and the display title ("Millie Wu", `Xuhai "Orson" Xu`) becomes an
+  alternate name when it differs.
+*/ -}}
+{{- $p := . -}}
+{{- $pi := site.Data.site_entity.pi -}}
+{{- $slug := path.Base $p.File.Dir -}}
+{{- $is_pi := eq $slug $pi.author -}}
+{{- $org := partial "seo/ld_org_ref.html" . -}}
+
+{{- /* The name as written on papers: the first paper that lists this folder. */ -}}
+{{- $paper_name := "" -}}
+{{- range first 1 (where $p.Pages "Section" "publication") -}}
+  {{- range .Params.authors -}}
+    {{- if and (not $paper_name) (eq (replaceRE `\s+` "-" (lower (trim (string .) " "))) $slug) }}{{ $paper_name = string . }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- $name := $paper_name | default $p.Title -}}
+{{- $alt := slice -}}
+{{- if ne $name $p.Title }}{{ $alt = $alt | append $p.Title }}{{ end -}}
+
+{{- $id := print $p.Permalink "#person" -}}
+{{- $url := $p.Permalink -}}
+{{- $same := slice -}}
+{{- if $is_pi -}}
+  {{- $id = $pi.id -}}
+  {{- $url = $pi.url -}}
+  {{- $name = $pi.name -}}
+  {{- $alt = $pi.alternate_names | default slice -}}
+  {{- $same = $same | append $p.Permalink -}}
+{{- end -}}
+{{- range partial "functions/public_social.html" $p.Params.social -}}
+  {{- $link := .link | default "" -}}
+  {{- if and (strings.HasPrefix $link "http") (ne (strings.TrimSuffix "/" $link) (strings.TrimSuffix "/" $url)) }}{{ $same = $same | append $link }}{{ end -}}
+{{- end -}}
+
+{{- $node := dict "@type" "Person" "@id" $id "name" $name "url" $url "mainEntityOfPage" $p.Permalink -}}
+{{- with $alt }}{{ $node = merge $node (dict "alternateName" .) }}{{ end -}}
+{{- with $p.Params.role }}{{ $node = merge $node (dict "jobTitle" (cond $is_pi ($pi.job_title | default .) (partial "seo/plain.html" .))) }}{{ end -}}
+{{- with $p.Plain }}{{ $node = merge $node (dict "description" (partial "seo/plain.html" . | truncate 500)) }}{{ end -}}
+{{- with ($p.Resources.ByType "image").GetMatch "*avatar*" }}{{ $node = merge $node (dict "image" (.Fill "270x270 Center").Permalink) }}{{ end -}}
+{{- with $p.Params.interests }}{{ $node = merge $node (dict "knowsAbout" .) }}{{ end -}}
+{{- with $same }}{{ $node = merge $node (dict "sameAs" (uniq .)) }}{{ end -}}
+{{- if in ($p.Params.user_groups | default slice) "Alumni" -}}
+  {{- $node = merge $node (dict "alumniOf" $org) -}}
+{{- else -}}
+  {{- $node = merge $node (dict "affiliation" $org "memberOf" $org) -}}
+{{- end -}}
+{{- return $node -}}
