@@ -151,7 +151,7 @@
       {{- range . }}
       <li>
         <a href="{{ .url }}" target="_blank" rel="noopener" aria-describedby="new-tab-hint">{{ .url }}</a>
-        <span class="direction-page__role">{{ .name }} for <a href="{{ .paper.RelPermalink }}">{{ .paper.Title }}</a></span>
+        <span class="direction-page__role">{{ .name }} for <a href="{{ partial "functions/project_site.html" .paper | default .paper.RelPermalink }}">{{ .paper.Title }}</a></span>
       </li>
       {{- end }}
     </ul>

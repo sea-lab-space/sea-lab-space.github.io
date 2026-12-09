@@ -4,10 +4,18 @@
   A paper's own page, /publication/<folder>/. It is also the lab's project
   page: one template for every paper, filled from the paper's front matter.
 
+  A paper with its own project website (`url_project`) has no page here: this
+  address forwards to the project website (functions/project_site.html), and
+  the page holds only a short note with the link, for a browser that does not
+  follow the forward.
+
   Site override of the theme's `publication/single.html`, copied from
   blox-bootstrap v5 at the pinned commit 41bd113535e8. The header (title,
-  authors, date, buttons, figure), the abstract and the Type and Publication
-  rows look as they did. What is added, all from data the site already has:
+  authors, date, buttons, figure) and the rows look as they did. The rows
+  (Type, Publication, Research direction, and the others below) come before
+  the abstract, so a reader sees where and how the paper was published first
+  (Orson's request, 2026-12-09). What is added, all from data the site already
+  has:
     * Research direction: each of the paper's `directions`, linked to that
       direction's page (/research/<id>/). Hidden directions are skipped.
     * Award: the paper's `awards`, as named in data/awards.yaml.
@@ -19,7 +27,7 @@
       pages on this site, so that every paper page can be reached from other
       pages. Search engines need that.
   Text written in the paper's index.md below the front matter shows between
-  the rows and the related papers, as before. Use it for a longer project
+  the abstract and the related papers. Use it for a longer project
   description: `## Headings`, figures and links all work there.
 
   The page is wrapped in <article>, and "Abstract" is an <h2> that keeps the
@@ -67,16 +75,21 @@
   {{- range first 5 (sort $scored "key" "desc") }}{{ $related = $related | append .page }}{{ end -}}
 {{- end -}}
 
+{{- $project := partial "functions/project_site.html" . -}}
+
+{{ if $project }}
+<article class="pub pub-forward">
+  <div class="article-container">
+    <h1>{{ .Title }}</h1>
+    <p>This paper has its own website: <a href="{{ $project }}">{{ $project }}</a></p>
+  </div>
+</article>
+{{ else }}
 <article class="pub">
 
   {{ partial "page_header.html" . }}
 
   <div class="article-container">
-
-    {{ if .Params.abstract }}
-    <h2 class="pub-section-heading">{{ i18n "abstract" }}</h2>
-    <p class="pub-abstract">{{ .Params.abstract | markdownify }}</p>
-    {{ end }}
 
     {{/* If the type is Uncategorized, hide the type. */}}
     {{ if $pub_type_display }}
@@ -128,6 +141,11 @@
 
     <div class="space-below"></div>
 
+    {{ if .Params.abstract }}
+    <h2 class="pub-section-heading">{{ i18n "abstract" }}</h2>
+    <p class="pub-abstract">{{ .Params.abstract | markdownify }}</p>
+    {{ end }}
+
     <div class="article-style">{{ .Content }}</div>
 
     {{ with $related }}
@@ -136,7 +154,8 @@
       <ul>
         {{- range . }}
         <li>
-          <a href="{{ .RelPermalink }}">{{ .Title }}</a>
+          {{- /* A paper with a project website has its page there. */}}
+          <a href="{{ partial "functions/project_site.html" . | default .RelPermalink }}">{{ .Title }}</a>
           <span class="pub-related__venue">
             {{- with .Params.publication_short | default .Params.publication }}{{ . | markdownify }}, {{ end }}{{ .Date.Format "2006" -}}
           </span>
@@ -155,4 +174,5 @@
 
   </div>
 </article>
+{{ end }}
 {{- end -}}

@@ -38,8 +38,7 @@ links:
   url: https://dl.acm.org/doi/10.1145/3613904.3642747
 - name: Video
   url: https://vimeo.com/918571832
-- name: Project Website
-  url: https://sea-lab.space/time2stop/
+url_project: https://sea-lab.space/time2stop/
 directions:
   - adaptive-interventions
 selected: true
