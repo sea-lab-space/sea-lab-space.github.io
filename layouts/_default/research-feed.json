@@ -16,9 +16,16 @@
     - `papers`: one record for each paper named above, keyed by its folder name.
 
   Rules for editing this template:
-    - Other sites depend on the field names. Add fields freely; to rename or
-      remove one, raise `version` and change the reader in the same breath
-      (orsonxu.github.io, themes/orsonxu/layouts/partials/research-feed.html).
+    - Other sites depend on the field names. Add fields freely. To rename or
+      remove one, raise `version`, in this order, because the two sites
+      deploy separately: first teach the reader to accept the new version as
+      well as the old (orsonxu.github.io,
+      themes/orsonxu/layouts/partials/research-feed.html, which lists the
+      versions it reads) and deploy that; then change this file. A reader
+      that meets a version it does not list stops its build.
+    - Only what the Research page shows. A paper's `directions` lists the
+      directions on the Research page only, not the hidden or
+      publications-only ones.
     - Nothing that changes from build to build (no dates of the build, no
       random order). orsonxu.com rebuilds only when this file's content
       changes.
@@ -32,8 +39,11 @@
 {{- $in_feed := slice -}}
 
 {{- $directions := slice -}}
+{{- /* The ids of the directions on the Research page. */ -}}
+{{- $on_page := slice -}}
 {{- range site.Data.research_directions.directions -}}
   {{- if and (not .hidden) (ne .research_page false) -}}
+    {{- $on_page = $on_page | append .id -}}
     {{- $ids := slice -}}
     {{- range partial "functions/direction_highlights.html" (dict "id" .id "selected" $selected) -}}
       {{- $ids = $ids | append (path.Base .File.Dir) -}}
@@ -62,7 +72,7 @@
     {{- /* Where a click on the paper goes: the same rule as everywhere else on
            this site (functions/paper_link.html). */ -}}
     {{- $link := partialCached "functions/paper_link.html" . .RelPermalink -}}
-    {{- $paper := dict "id" $id "title" .Title "authors" (.Params.authors | default slice) "date" (.Date.Format "2006-01-02") "year" .Date.Year "url" ($link.url | absURL) "page" .Permalink "directions" (.Params.directions | default slice) -}}
+    {{- $paper := dict "id" $id "title" .Title "authors" (.Params.authors | default slice) "date" (.Date.Format "2006-01-02") "year" .Date.Year "url" ($link.url | absURL) "page" .Permalink "directions" (intersect (.Params.directions | default slice) $on_page) -}}
 
     {{- /* Venue names are markdown in the front matter (usually *italic*). */ -}}
     {{- with .Params.publication }}{{ $paper = merge $paper (dict "venue" (. | markdownify | plainify | htmlUnescape)) }}{{ end -}}

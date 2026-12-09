@@ -45,6 +45,8 @@ Warns (printed, but the check still passes) when:
   ("Research page direction" below means neither hidden nor research_page: false.)
   * a Research page direction has no `number` or no `pillars`,
   * a Research page direction has more than 4 highlights (it names the 4 that show),
+    and a highlight that does not show has no `pi_site: true`, so it is not on
+    orsonxu.com either,
   * a Research page direction has no highlights at all,
   * a highlighted paper has no featured image (featured.png or similar) in
     its folder, so its Research card shows a plain placeholder,
@@ -405,6 +407,10 @@ def check_highlights(papers, directions, report):
             report.warn(where, f"Research page direction '{did}' has {len(cards)} highlights, but "
                                f"only the {MAX_HIGHLIGHTS} most recent show: {names}. Not shown: "
                                f"{', '.join(p['folder'].name for p in hidden)}.{tie}")
+            leaving = [p["folder"].name for p in hidden if p["fm"].get("pi_site") is not True]
+            if leaving:
+                report.warn(where, f"Not shown in '{did}' and without 'pi_site: true', so also "
+                                   f"not on orsonxu.com: {', '.join(leaving)}.")
 
         for p in cards:
             if not has_featured_image(p["folder"], p["fm"]):
