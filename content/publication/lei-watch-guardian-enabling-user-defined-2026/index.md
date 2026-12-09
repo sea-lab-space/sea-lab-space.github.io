@@ -42,9 +42,7 @@ abstract: While just-in-time interventions (JITIs) have effectively targeted com
   need of behavioral intervention in personal undesirable actions. We envision that our work
   can inspire broader applications of user-defined personalized intervention with advanced
   AI solutions.
-links:
-- name: Project Website
-  url: https://sea-lab.space/Watchguardian/
+url_project: https://sea-lab.space/Watchguardian/
 directions:
   - adaptive-interventions
 selected: true

@@ -36,9 +36,7 @@ abstract: 'Advances in data collection enable the capture of rich patient-genera
   improved performance to reveal hidden and clinically relevant data insights (p<.001) and
   support their decision-making (p=.004). Grounded in the study results, we discuss future
   research opportunities to integrate data narratives in broader clinical practices.'
-links:
-- name: Project Website
-  url: https://sea-lab.space/MIND/
+url_project: https://sea-lab.space/MIND/
 awards:
 - "honorable mention award"
 directions:

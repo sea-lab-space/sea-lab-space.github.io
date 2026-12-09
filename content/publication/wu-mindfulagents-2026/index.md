@@ -37,9 +37,7 @@ abstract: 'Mindfulness meditation is a widely accessible and evidence-based meth
   needs in various contexts, supporting sustained practice. Our findings highlight
   the potential of LLM-driven personalization for enhancing user engagement in digital
   mindfulness meditation interventions.'
-links:
-- name: Project Website
-  url: https://sea-lab.space/mindfulagents/
+url_project: https://sea-lab.space/mindfulagents/
 awards:
 - "honorable mention award"
 directions:

@@ -1,0 +1,14 @@
+{{- /*
+  A paper with a project website (`url_project`, functions/project_site.html)
+  has no page of its own here: /publication/<folder>/ sends the visitor on to
+  the project website at once. The same three tags Hugo writes for a
+  redirect: this refresh, a canonical link to the project website
+  (seo_tags.html) and "noindex" (seo/indexable.html). The body is a short note
+  with the link (publication/single.html), for anyone whose browser does not
+  follow the refresh.
+*/ -}}
+{{- if and .IsPage (eq .Type "publication") -}}
+  {{- with partial "functions/project_site.html" . }}
+  <meta http-equiv="refresh" content="0; url={{ . }}">
+  {{- end -}}
+{{- end -}}

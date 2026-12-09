@@ -18,7 +18,9 @@
     links named Code / Dataset -> mentions (ld_resources.html)
 */ -}}
 {{- $p := .page -}}
-{{- $node := dict "@type" "ScholarlyArticle" "@id" (print $p.Permalink "#article") "name" $p.Title "url" $p.Permalink -}}
+{{- /* The identifier is always the address here, also for a paper whose page
+       forwards to its project website; `url` is then the project website. */ -}}
+{{- $node := dict "@type" "ScholarlyArticle" "@id" (print $p.Permalink "#article") "name" $p.Title "url" (partial "functions/project_site.html" $p | default $p.Permalink) -}}
 {{- $year_only := eq ($p.Date.Format "01-02") "01-01" -}}
 {{- if not $p.Date.IsZero -}}
   {{- $node = merge $node (dict "datePublished" (cond $year_only ($p.Date.Format "2006") ($p.Date.Format "2006-01-02"))) -}}

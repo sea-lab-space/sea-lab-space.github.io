@@ -18,6 +18,7 @@ How the site decides "which paper goes where":
       highlight_rank: 1             # optional, order among those cards
       authors_display: "Rui Yang et al."  # optional, short author line
       pi_site: true                 # optional, no effect today (README, "Research feed")
+      url_project: https://sea-lab.space/MIND/   # optional, the paper's project website
 
   * `selected`, `highlight`, `highlight_rank` and `pi_site` are Orson's decisions. Each
     Research page direction shows at most 4 highlight cards. When more papers than
@@ -40,6 +41,7 @@ Fails (exit 1) when:
   8. A field has the wrong type: `directions` must be a list of strings,
      `selected` and `pi_site` true or false, `highlight` and `authors_display`
      strings, and `highlight_rank` a whole number from 1 up.
+  9. `url_project` is not a full web address (http:// or https://).
 
 Warns (printed, but the check still passes) when:
   ("Research page direction" below means neither hidden nor research_page: false.)
@@ -51,7 +53,9 @@ Warns (printed, but the check still passes) when:
     its folder, so its Research card shows a plain placeholder,
   * a paper with `pi_site: true` has no featured image, so its card on
     orsonxu.com would have no figure if that site's extra group is switched
-    back on.
+    back on,
+  * a paper lists a project website under `links` (named Project Website,
+    Project, Website and the like) instead of in `url_project`.
 
 New folders from the bib-import pull request have no `directions` yet, so
 they fail this check until someone adds them. That is intended: the lab
@@ -76,6 +80,8 @@ MEDIA = ROOT / "assets" / "media"
 REQUIRED_DIRECTION_FIELDS = ("id", "title", "short_title", "description", "definition")
 PILLARS = ("sense", "empower", "augment")
 LEGACY_TAGS = {"health prediction", "intelligent interaction and intervention", "clinical support"}
+# `links` names that mean a project website, which belongs in `url_project`.
+PROJECT_LINK_NAMES = {"project website", "project site", "project page", "project", "website"}
 MAX_HIGHLIGHTS = 4
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".tif", ".tiff", ".bmp"}
@@ -362,6 +368,22 @@ def check_publication(page, directions, report):
     if display is not None and (not isinstance(display, str) or not display.strip()):
         report.error(where, f"'authors_display' must be non-empty text, e.g. "
                             f"\"Rui Yang et al.\", found {type_name(display)} ({display!r}).")
+
+    # 9: url_project. A paper's own project website. Every click on the paper
+    # opens it, and the paper's page on this site forwards to it (README,
+    # "Add A New Publication"), so a wrong value sends readers nowhere.
+    project = fm.get("url_project")
+    if project is not None and (not isinstance(project, str)
+                                or not re.fullmatch(r"https?://\S+", project.strip())):
+        report.error(where, f"'url_project' must be the full address of the project website, "
+                            f"starting with https://, found {type_name(project)} ({project!r}).")
+    links = fm.get("links")
+    for item in links if isinstance(links, list) else []:
+        name = item.get("name") if isinstance(item, dict) else None
+        if isinstance(name, str) and name.strip().lower() in PROJECT_LINK_NAMES:
+            report.warn(where, f"'links' has an entry named '{name}'. Write a project website "
+                               f"as 'url_project: <address>' instead, so a click on the paper "
+                               f"opens it and the paper's page here forwards to it.")
 
     return paper
 
