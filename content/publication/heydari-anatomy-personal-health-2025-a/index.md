@@ -5,9 +5,9 @@ authors:
 - Ken Gu
 - Vidya Srinivas
 - Hong Yu
+- Akshay Paruchuri
 - Zhihan Zhang
 - Yuwei Zhang
-- Akshay Paruchuri
 - Qian He
 - Hamid Palangi
 - Nova Hammerquist
@@ -19,6 +19,7 @@ authors:
 - Girish Narayanswamy
 - Maxwell A Xu
 - Jake Garrison
+- Samuel Schmidgall
 - Amy Armento Lee
 - Jenny Vafeiadou
 - Ben Graef
@@ -29,17 +30,18 @@ authors:
 - Jacqueline Shreibati
 - John Hernandez
 - Anthony Z. Faranesh
+- Naghmeh Rezaei
 - Javier L. Prieto
-- Connor Heneghan
-- Yun Liu
+- Conor Heneghan
 - Jiening Zhan
 - Mark Malhotra
 - Shwetak Patel
+- Yun Liu
 - Tim Althoff
 - Xin Liu
 - Daniel McDuff
 - Xuhai Xu
-date: '2026-04-28'
+date: '2026-10-21'
 publishDate: '2026-05-17T03:23:07.869606Z'
 publication_types:
 - article-journal
