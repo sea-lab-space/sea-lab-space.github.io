@@ -126,6 +126,14 @@
         {{- range $rest }}{{ partialCached "views/paper_card.html" (dict "item" .) .RelPermalink }}{{ end }}
       </ul>
 
+      {{- /* The direction's own page (layouts/research/single.html): every
+             paper, the lab members behind them, and resources. */}}
+      {{- with site.GetPage (printf "/research/%s" $id) }}
+      <p class="research-browse-all">
+        <a href="{{ .RelPermalink }}">More about this direction: all papers and people →</a>
+      </p>
+      {{- end }}
+
       {{- with $pub_list_url }}
       <p class="research-browse-all">
         <a href="{{ . }}?direction={{ $id }}">Browse all publications in this direction →</a>
