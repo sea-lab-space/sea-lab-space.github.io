@@ -82,8 +82,8 @@ h2{font-size:clamp(35px,3.25vw,48px)}
 .chart th:first-child{padding-left:0;width:32%;text-align:left;font-weight:600}
 .chart thead th{font-size:14px;color:var(--muted)}
 .chart tbody tr{border-top:1px solid #e0e3eb}
-.chart tr>:nth-child(3){color:#a13d20;font-weight:700}
-.chart tr>:nth-child(4){color:#314a9e;font-weight:700}
+.chart tr>:nth-child(3){color:#314a9e;font-weight:700}
+.chart tr>:nth-child(4){color:#a13d20;font-weight:700}
 .chart .scale{width:41%;padding-inline:10px}
 .chart th.scale{white-space:nowrap}
 .chart th.scale span{display:inline-block;width:33.333%}
@@ -91,8 +91,8 @@ h2{font-size:clamp(35px,3.25vw,48px)}
 .chart th.scale span:last-child{text-align:right}
 .chart td.scale span{display:block;position:relative;height:4px;background:linear-gradient(to right,#e9ebf2 var(--start),#a2a8c0 var(--start),#a2a8c0 var(--end),#e9ebf2 var(--end));border-radius:4px}
 .chart td.scale span::before,.chart td.scale span::after{position:absolute;content:"";width:12px;height:12px;top:50%;transform:translate(-50%,-50%);border-radius:50%}
-.chart td.scale span::before{left:var(--start);background:#b34d28}
-.chart td.scale span::after{left:var(--end);background:#314a9e}
+.chart td.scale span::before{left:var(--start);background:#314a9e}
+.chart td.scale span::after{left:var(--end);background:#b34d28}
 .chart figcaption{text-align:left;text-wrap:initial}
 .findings {
   padding-block: clamp(44px, 5vw, 76px);
