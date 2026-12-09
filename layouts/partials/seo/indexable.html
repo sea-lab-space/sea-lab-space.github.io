@@ -11,6 +11,9 @@
 
   Not indexed (still crawlable, and links on them are still followed):
   * Pages with `private: true` or `noindex: true` in their front matter.
+  * The page of a paper that has a project website (`url_project`). It only
+    forwards to the project website (functions/project_site.html), and the
+    project website is the page to find.
   * The auto-made /author/<name>/ page of an outside co-author. It holds a
     name and a list of our papers, nothing a searcher wants as a result, and
     there are several hundred of them.
@@ -20,6 +23,8 @@
 */ -}}
 {{- $ok := true -}}
 {{- if or .Params.private .Params.noindex -}}
+  {{- $ok = false -}}
+{{- else if and .IsPage (eq .Type "publication") (partial "functions/project_site.html" .) -}}
   {{- $ok = false -}}
 {{- else if eq .Kind "taxonomy" -}}
   {{- $ok = false -}}

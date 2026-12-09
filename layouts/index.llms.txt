@@ -29,7 +29,7 @@
 - Also at: {{ . }}
 {{- end }}
 
-Every paper below links to its page on this site, which gives the abstract, the full author list, the venue, and the link to the published version. Cite the published version.
+Every paper below links to its page on this site, which gives the abstract, the full author list, the venue, and the link to the published version. A paper with its own project website links to that website instead. Cite the published version.
 
 ## Main pages
 
@@ -50,7 +50,7 @@ Every paper below links to its page on this site, which gives the abstract, the 
 {{- $high := where $in "Params.highlight" $d.id -}}
 {{- $ranked := sort (where $high "Params.highlight_rank" "!=" nil) "Params.highlight_rank" "asc" -}}
 {{- range ($ranked | append (complement $ranked $high).ByDate.Reverse) -}}
-- [{{ .Title }}]({{ .Permalink }}): {{ with .Params.publication }}{{ partial "seo/plain.html" . }}, {{ end }}{{ .Date.Format "2006" }}{{ with .Params.doi }}. DOI {{ . }}{{ end }}
+- [{{ .Title }}]({{ partial "functions/project_site.html" . | default .Permalink }}): {{ with .Params.publication }}{{ partial "seo/plain.html" . }}, {{ end }}{{ .Date.Format "2006" }}{{ with .Params.doi }}. DOI {{ . }}{{ end }}
 {{ end -}}
 {{- end -}}
 {{- end }}

@@ -19,6 +19,8 @@
     used `publishDate`, which the import tool sets to the day the paper was
     added to the site.
   * A profile page is `og:type` "profile".
+  * Canonical: the project website, on the page of a paper that has one (it
+    forwards there).
   * Structured data comes from layouts/partials/jsonld/main.html (also a site
     override). The theme's version listed one author per paper and named the
     lab as publisher.
@@ -66,7 +68,11 @@
   <link rel="alternate" hreflang="{{ .Lang }}" href="{{ .Permalink }}" />
 {{ end }}
 <link rel="alternate" hreflang="{{ site.LanguageCode | default "en-us" }}" href="{{ .Permalink }}" />
-<link rel="canonical" href="{{ .Permalink }}" />
+{{/* A paper with a project website forwards there, so that is its canonical
+     address (hooks/head-start/forward-to-project-site.html). */}}
+{{- $canonical := .Permalink -}}
+{{- if $is_paper }}{{ with partial "functions/project_site.html" . }}{{ $canonical = . }}{{ end }}{{ end }}
+<link rel="canonical" href="{{ $canonical }}" />
 
 {{/* Progressive Web App (PWA) Manifest */}}
 {{ with site.Home.OutputFormats.Get "WebAppManifest" }}

@@ -1,0 +1,8 @@
+# Site wording that replaces the theme's (blox-bootstrap i18n/en.yaml).
+# Only the ids listed here change; every other text comes from the theme.
+
+# The button a paper's `url_project` gets on its Publications row. The theme
+# says "Project"; "Project Website" is what the site called these buttons
+# before `url_project` (README, "Add A New Publication").
+- id: btn_project
+  translation: Project Website

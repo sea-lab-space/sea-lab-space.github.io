@@ -71,10 +71,16 @@
 {{- range $in_feed -}}
   {{- $id := path.Base .File.Dir -}}
   {{- if not (isset $papers $id) -}}
-    {{- /* Where a click on the paper goes: the same rule as everywhere else on
-           this site (functions/paper_link.html). */ -}}
+    {{- /* `url` is the paper itself, by the same rule as everywhere else on
+           this site (functions/paper_link.html), but never the project
+           website: orsonxu.com uses `url` for its "Paper" button and its
+           structured data. The project website is `project_site`, and it is
+           also in `links` as "Project Website", where orsonxu.com shows it as
+           a button. */ -}}
     {{- $link := partialCached "functions/paper_link.html" . .RelPermalink -}}
-    {{- $paper := dict "id" $id "title" .Title "authors" (.Params.authors | default slice) "date" (.Date.Format "2006-01-02") "year" .Date.Year "url" ($link.url | absURL) "page" .Permalink "directions" (intersect (.Params.directions | default slice) $on_page) -}}
+    {{- $project := partial "functions/project_site.html" . -}}
+    {{- $paper := dict "id" $id "title" .Title "authors" (.Params.authors | default slice) "date" (.Date.Format "2006-01-02") "year" .Date.Year "url" ($link.paper | absURL) "page" .Permalink "directions" (intersect (.Params.directions | default slice) $on_page) -}}
+    {{- with $project }}{{ $paper = merge $paper (dict "project_site" .) }}{{ end -}}
 
     {{- /* Venue names are markdown in the front matter (usually *italic*). */ -}}
     {{- with .Params.publication }}{{ $paper = merge $paper (dict "venue" (. | markdownify | plainify | htmlUnescape)) }}{{ end -}}
@@ -92,6 +98,7 @@
     {{- range .Params.links -}}
       {{- if and .name .url }}{{ $links = $links | append (dict "name" .name "url" (.url | absURL)) }}{{ end -}}
     {{- end -}}
+    {{- with $project }}{{ $links = $links | append (dict "name" "Project Website" "url" .) }}{{ end -}}
     {{- with $links }}{{ $paper = merge $paper (dict "links" .) }}{{ end -}}
 
     {{- /* The card image: the same file the Research card shows (1000px wide,
