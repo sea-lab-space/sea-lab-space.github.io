@@ -3,7 +3,7 @@ title: 'Deco: Extending Cherished Physical Objects into AI Companion Agents thro
   Dual Embodiment'
 authors:
 - Zhihan Jiang
-- Mengyuan Millie Wu
+- Millie Mengyuan Wu
 - Ruishi Zou
 - Shiyu Xu
 - Xun Qian
@@ -28,6 +28,8 @@ doi: 10.48550/ARXIV.2605.03882
 links:
 - name: URL
   url: https://arxiv.org/abs/2605.03882
+- name: Project Website
+  url: https://sea-lab.space/deco/
 directions:
   - interaction-techniques
   - personal-health-agents

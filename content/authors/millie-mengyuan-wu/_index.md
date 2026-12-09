@@ -7,6 +7,7 @@ slug: millie-mengyuan-wu
 # Old address, kept as a redirect so existing links still work
 aliases:
   - /author/millie-wu/
+  - /author/mengyuan-millie-wu/
 
 # Full Name (for SEO)
 first_name: Millie (Mengyuan)
