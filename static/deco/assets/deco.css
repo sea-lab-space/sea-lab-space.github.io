@@ -82,8 +82,8 @@ h2{font-size:clamp(35px,3.25vw,48px)}
 .chart th:first-child{padding-left:0;width:32%;text-align:left;font-weight:600}
 .chart thead th{font-size:14px;color:var(--muted)}
 .chart tbody tr{border-top:1px solid #e0e3eb}
-.chart tr>:nth-child(3){color:#314a9e;font-weight:700}
-.chart tr>:nth-child(4){color:#a13d20;font-weight:700}
+.chart tr>:nth-child(3){color:#a13d20;font-weight:700}
+.chart tr>:nth-child(4){color:#314a9e;font-weight:700}
 .chart .scale{width:41%;padding-inline:10px}
 .chart th.scale{white-space:nowrap}
 .chart th.scale span{display:inline-block;width:33.333%}
