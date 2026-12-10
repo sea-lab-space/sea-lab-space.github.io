@@ -21,7 +21,9 @@ Fails (exit 1) when:
      link to itself, or no <h1>; or two such pages share a title or a
      description.
   4. A page's structured data (JSON-LD) is not valid JSON, has no "@graph",
-     defines the same "@id" twice, or points to an "@id" that no page defines.
+     defines the same "@id" twice, points to an "@id" that no page defines,
+     or has a dateCreated or dateModified that is not a full date and time
+     with its offset (Google reads a date alone as invalid).
   5. The homepage does not describe the lab, a paper page does not describe
      its paper (title, authors), or a member profile does not describe the
      person.
@@ -60,6 +62,27 @@ MUST_ALLOW = ["*", "googlebot", "bingbot", "oai-searchbot", "claude-searchbot", 
 
 DESCRIPTION_MIN = 50
 DESCRIPTION_MAX = 400
+
+
+# dateCreated and dateModified are a date and a time with its offset, such as
+# 2026-12-09T14:05:31-05:00. Google reports a date alone in a ProfilePage as
+# 'Invalid datetime value'.
+DATETIME = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})")
+
+
+def bad_datetimes(node: object) -> list[tuple[str, object]]:
+    """Every dateCreated or dateModified in the structured data that is not a full date and time."""
+    found: list[tuple[str, object]] = []
+    if isinstance(node, list):
+        for item in node:
+            found += bad_datetimes(item)
+    elif isinstance(node, dict):
+        for key, value in node.items():
+            if key in ("dateCreated", "dateModified") and not (isinstance(value, str) and DATETIME.fullmatch(value)):
+                found.append((key, value))
+            else:
+                found += bad_datetimes(value)
+    return found
 
 
 class Page(HTMLParser):
@@ -293,6 +316,8 @@ def main() -> int:
             top = [n["@id"] for n in data["@graph"] if isinstance(n, dict) and "@id" in n]
             for dup in sorted({i for i in top if top.count(i) > 1}):
                 errors.append(f"{url}: structured data defines {dup} twice")
+            for key, value in bad_datetimes(data["@graph"]):
+                errors.append(f"{url}: {key} should be a date and time with its offset, such as 2026-12-09T14:05:31-05:00, found {value!r}")
             walk(data["@graph"], defined, referenced, types)
         all_defined |= defined
         per_page[url] = (referenced - defined, types)

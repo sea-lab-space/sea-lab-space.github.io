@@ -39,7 +39,10 @@
 {{- /* The page itself. */ -}}
 {{- $web := dict "@type" "WebPage" "@id" (print $page.Permalink "#webpage") "url" $page.Permalink "name" $title "isPartOf" (dict "@id" $ids.website) "publisher" (dict "@id" $ids.org) "inLanguage" "en" -}}
 {{- with $desc }}{{ $web = merge $web (dict "description" .) }}{{ end -}}
-{{- if not $lastmod.IsZero }}{{ $web = merge $web (dict "dateModified" ($lastmod.Format "2006-01-02")) }}{{ end -}}
+{{- /* dateModified is a date and time with its offset (ISO 8601), such as
+       2026-12-09T14:05:31-05:00: Google reads a date alone as an invalid
+       value for a ProfilePage. */ -}}
+{{- if not $lastmod.IsZero }}{{ $web = merge $web (dict "dateModified" ($lastmod.Format "2006-01-02T15:04:05-07:00")) }}{{ end -}}
 {{- $crumbs := partial "seo/ld_breadcrumbs.html" $page -}}
 {{- with $crumbs }}{{ $web = merge $web (dict "breadcrumb" (dict "@id" (index . "@id"))) }}{{ end -}}
 
