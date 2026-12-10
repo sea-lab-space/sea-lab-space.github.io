@@ -67,6 +67,49 @@ h2{font-size:clamp(35px,3.25vw,48px)}
 .prose dt{color:#273e78;font-weight:700}
 .prose dl div+div{margin-top:13px}
 .prose .limit{font-size:16.5px;border-left:3px solid #cb7953;padding-left:16px}
+.framework {
+  padding-block: clamp(44px, 5vw, 76px);
+  background: white;
+}
+.framework-intro {
+  display: grid;
+  grid-template-columns: 1fr 1.12fr;
+  align-items: center;
+  gap: 6%;
+}
+.framework-intro p { color: #35425b; }
+.framework figure, .framework-labels {
+  width: min(100%, 1050px);
+  margin-inline: auto;
+}
+.framework figure { margin-top: clamp(24px, 3vw, 40px); }
+.framework-image {
+  display: block;
+  text-align: right;
+  cursor: zoom-in;
+  font-size: 15px;
+}
+.framework-image img { width: 100%; }
+.framework-image span { display: inline-block; padding-block: 5px; }
+.framework figcaption { text-align: left; text-wrap: initial; margin-top: 5px; }
+.framework-labels { margin-top: 18px; border-top: 1px solid var(--line); }
+.framework-labels summary {
+  width: fit-content;
+  padding-block: 12px;
+  cursor: pointer;
+  color: var(--link);
+  font-weight: 700;
+}
+.framework-labels dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+.framework-labels dt { font-weight: 700; }
+.framework-labels dd { color: #35425b; }
+@media (max-width: 850px) {
+  .framework-intro, .framework-labels dl { grid-template-columns: 1fr; gap: 16px; }
+}
 .experience{background:#eef1fc}
 .week{background:#fff1d9}
 .setup-set>div,.phones>div{display:flex;align-items:center;justify-content:center;gap:clamp(12px,2vw,28px)}
