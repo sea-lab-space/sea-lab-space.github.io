@@ -31,6 +31,7 @@ ADD_WORKFLOW = "slack-add-publication.yml"
 DECISION_WORKFLOW = "slack-publication-decision.yml"
 DOI = re.compile(r"\b10\.\d{4,9}/\S+")
 ARXIV = re.compile(r"arxiv(\.org/(abs|pdf)/|:)\s*\d{4}\.\d{4,5}", re.I)
+WEB_ADDRESS = re.compile(r"https?://[^\s\"'<>]+")
 REQUIRED = ("SLACK_BOT_TOKEN", "SLACK_APP_TOKEN", "GITHUB_TOKEN", "ADMIN_SLACK_IDS")
 FIVE_MINUTES = 5 * 60
 
@@ -123,6 +124,8 @@ def on_submit(ack, body, view, client):
     entry = (values["entry"]["value"].get("value") or "").strip()
     directions = [o["value"] for o in values["directions"]["value"].get("selected_options") or []]
     abstract = (values["abstract"]["value"].get("value") or "").strip()
+    # Optional. A form opened before the bot learned this box has no such block.
+    project_site = (((values.get("project_site") or {}).get("value") or {}).get("value") or "").strip()
     where = parse(view.get("private_metadata"))
     user = body["user"]["id"]
 
@@ -132,6 +135,12 @@ def on_submit(ack, body, view, client):
         ack(
             response_action="errors",
             errors={"entry": "Paste a BibTeX entry (it starts with @), a DOI such as 10.1145/3613904.3642000, or an arXiv link."},
+        )
+        return
+    if project_site and not WEB_ADDRESS.fullmatch(project_site):
+        ack(
+            response_action="errors",
+            errors={"project_site": "Paste the website's full address, starting with https://, such as https://sea-lab.space/MIND/."},
         )
         return
 
@@ -148,6 +157,10 @@ def on_submit(ack, body, view, client):
     }
     if abstract:
         inputs["abstract"] = abstract
+    # Sent only when filled in, so a request without one still works with a
+    # copy of the workflow that does not know this input yet.
+    if project_site:
+        inputs["project_site"] = project_site
     problem = start_workflow(ADD_WORKFLOW, inputs)
     if problem:
         ack(response_action="errors", errors={"entry": problem})
@@ -288,6 +301,21 @@ def form(directions, where):
                 "label": {"type": "plain_text", "text": "Abstract"},
                 "hint": {"type": "plain_text", "text": "Only needed when you sent a DOI, or BibTeX without an abstract."},
                 "element": {"type": "plain_text_input", "action_id": "value", "multiline": True, "max_length": 3000},
+            },
+            {
+                "type": "input",
+                "block_id": "project_site",
+                "optional": True,
+                "label": {"type": "plain_text", "text": "Project website"},
+                "hint": {
+                    "type": "plain_text",
+                    "text": "Only if the paper has its own website, such as https://sea-lab.space/MIND/. A click on the paper on the lab website then opens it.",
+                },
+                "element": {
+                    "type": "url_text_input",
+                    "action_id": "value",
+                    "placeholder": {"type": "plain_text", "text": "https://"},
+                },
             },
         ],
     }

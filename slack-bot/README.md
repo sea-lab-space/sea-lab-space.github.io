@@ -4,7 +4,7 @@ Lab members send a new paper from Slack. A website admin approves it with a butt
 
 ## How it works
 
-1. A member types `/add-paper`, or mentions the bot in a channel and presses its button. A form asks for the paper's BibTeX (or a DOI or arXiv link) and its research directions.
+1. A member types `/add-paper`, or mentions the bot in a channel and presses its button. A form asks for the paper's BibTeX (or a DOI or arXiv link), its research directions, and, optionally, its abstract and its project website.
 2. The bot starts the workflow **Slack bot - propose a publication**. It runs `scripts/add_publication.py`, runs the two site checks, and opens a pull request from a branch named `bot/publication-<folder>`.
 3. The bot posts a card in the admins' channel with the paper's details and three buttons: Approve and publish, Decline, View changes.
 4. When an admin presses Approve, the workflow **Slack bot - approve or decline a publication** merges the pull request into `main`, starts the deploy, waits for it, and replies under the card and to the requester. Decline closes the pull request.
@@ -91,5 +91,6 @@ The two workflows must be on `main` before the bot can start them, so merge this
 - **The bot only merges its own pull requests.** The decision workflow refuses a pull request that is not on a `bot/publication-` branch, or that changes anything except `sea-lab-publication.bib` and `content/publication/`. If someone adds other changes to a bot pull request, approve it on GitHub instead.
 - **Two papers approved in a row.** Each bot branch adds its paper to the end of the bib, so the second one conflicts with the first there. The decision workflow settles that itself by keeping both entries (`merge_bib` in `scripts/add_publication.py`). GitHub's own merge button will show a conflict on the second pull request. The Slack button still works.
 - **What the public can see.** This repository is public, and so are its workflow logs. They show the submitted BibTeX, and the Slack member and channel IDs of the requester and the admin (IDs like `U01ABCDEF`, not names). Pull requests and commits name nobody.
+- **Project websites.** The form's optional **Project website** box becomes `url_project` in the new paper's `index.md`, and the approval card shows it, because every click on the paper will open that address. The bot checks only that it is a full `http://` or `https://` address, not that the page exists, so open it from the card before approving.
 - **What the bot does not do.** It adds new papers only. Award badges, a paper's `featured.png`, `selected` and `highlight`, `publication_short`, and fixes to papers already on the site are still done by hand, as the main README describes. An admin can push changes inside the paper's folder, such as a `featured.png`, to the bot's branch before pressing Approve.
 - **Looked-up papers need a look.** For a DOI or arXiv link, the details come from doi.org. They usually have no abstract, and the venue name or the capital letters in the title can differ from the paper. The card says when a paper was looked up, and the form has a box for the abstract.

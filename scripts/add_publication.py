@@ -8,7 +8,8 @@ Given one BibTeX entry (or a DOI or arXiv link to look the entry up), it:
   4. rewrites lab members' names to the spelling that links to their profile,
   5. creates content/publication/<folder>/ with the same import tool the
      import Action uses (academic 0.10.0, never with --overwrite),
-  6. writes the research directions into the new index.md,
+  6. writes the research directions, and the paper's project website if one
+     was given (`url_project`), into the new index.md,
   7. appends the entry to sea-lab-publication.bib.
 
 Nothing is written until every check has passed. It does not commit.
@@ -19,6 +20,8 @@ environment from "Local Test" in README.md:
 
     python3 scripts/add_publication.py paper.bib -d personal-health-agents
     echo 10.1145/3613904.3642000 | python3 scripts/add_publication.py - -d beyond-health
+    python3 scripts/add_publication.py paper.bib -d clinician-ai-collaboration \
+        --project-site https://sea-lab.space/MIND/
 
 `--merge-bib` is a separate mode for the bot's approval workflow. See
 merge_bib() below.
@@ -54,6 +57,7 @@ DROPPED_FIELDS = ("file", "keywords")
 ARTICLES = {"a", "an", "the"}
 DOI = re.compile(r"\b(10\.\d{4,9}/[^\s\"<>]+)", re.I)
 ARXIV = re.compile(r"arxiv(?:\.org/(?:abs|pdf)/|:)\s*(\d{4}\.\d{4,5})", re.I)
+WEB_ADDRESS = re.compile(r"https?://[^\s\"'<>]+")
 BARE_MONTH = re.compile(r"(\bmonth\s*=\s*)([A-Za-z]+)(\s*[,}])", re.I)
 # Where an entry starts in a .bib file: "@type{key," at the start of a line.
 ENTRY_START = re.compile(r"^@\w+\s*\{\s*([^,\s]+)\s*,", re.M)
@@ -301,12 +305,42 @@ def import_entry(entry_text, folder):
     return page
 
 
-def add_directions(page, directions):
+def check_project_site(address):
+    """The paper's own project website, or "" when none was given.
+
+    It becomes `url_project` in the paper's index.md. The site then opens it
+    on every click on the paper, and the paper's page on the site forwards to
+    it (README, "Add A New Publication"), so a wrong address would send
+    readers nowhere.
+    """
+    address = (address or "").strip()
+    if address and not WEB_ADDRESS.fullmatch(address):
+        raise UserError(
+            f"The project website '{address}' is not a full web address. Give it as "
+            "https://..., for example https://sea-lab.space/MIND/, or leave it empty."
+        )
+    return address
+
+
+def yaml_value(text):
+    """`text` as a YAML value: plain when YAML reads it back unchanged, else quoted."""
+    try:
+        if yaml.safe_load(f"key: {text}") == {"key": text}:
+            return text
+    except yaml.YAMLError:
+        pass
+    return json.dumps(text)
+
+
+def add_directions(page, directions, project_site=""):
     text = page.read_text(encoding="utf-8")
     match = re.match(r"^---\n(.*?\n)---[ \t]*\n?", text, re.S)
     if not match:
         raise RuntimeError(f"{page} has no front matter.")
-    block = "directions:\n" + "".join(f"  - {d}\n" for d in directions)
+    block = ""
+    if project_site:
+        block += f"url_project: {yaml_value(project_site)}\n"
+    block += "directions:\n" + "".join(f"  - {d}\n" for d in directions)
     page.write_text(
         "---\n" + match.group(1) + block + "---\n" + text[match.end():], encoding="utf-8"
     )
@@ -344,14 +378,16 @@ def summarize(page, key, directions, looked_up):
         "has_abstract": bool(front.get("abstract")),
         "directions": directions,
         "direction_titles": [titles[d] for d in directions],
+        "project_site": front.get("url_project") or "",
         "looked_up_doi": looked_up,
     }
 
 
-def add_publication(text, directions, abstract=""):
+def add_publication(text, directions, abstract="", project_site=""):
     from academic.import_bibtex import slugify
 
     directions = check_directions(directions)
+    project_site = check_project_site(project_site)
     entry, looked_up = read_entry(text)
     check_fields(entry)
     for field in DROPPED_FIELDS:
@@ -366,7 +402,7 @@ def add_publication(text, directions, abstract=""):
 
     entry_text = format_entry(entry)
     page = import_entry(entry_text, folder)
-    add_directions(page, directions)
+    add_directions(page, directions, project_site)
     append_to_bib(entry_text)
     return summarize(page, entry["ID"], directions, looked_up)
 
@@ -405,6 +441,7 @@ def main():
     parser.add_argument("source", nargs="?", help="file with one BibTeX entry or a DOI, or - for stdin")
     parser.add_argument("-d", "--directions", default="", help="direction ids, comma-separated, main one first")
     parser.add_argument("--abstract-file", help="file with the abstract, used when the entry has none")
+    parser.add_argument("--project-site", default="", help="the paper's own project website, written as url_project")
     parser.add_argument("--summary", help="write the result here as JSON")
     parser.add_argument(
         "--merge-bib",
@@ -425,7 +462,7 @@ def main():
     abstract = Path(args.abstract_file).read_text(encoding="utf-8") if args.abstract_file else ""
     directions = [d.strip() for d in args.directions.split(",") if d.strip()]
     try:
-        summary = add_publication(text, directions, abstract)
+        summary = add_publication(text, directions, abstract, args.project_site)
         code = 0
         print(f"Added {summary['key']} as content/publication/{summary['folder']}/")
         print(f"  {summary['title']}")
