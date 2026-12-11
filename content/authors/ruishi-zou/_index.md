@@ -20,7 +20,7 @@ superuser: false
 ## Research Intern
 ## PhD Student
 ## Postdoc Researcher
-role: "Master's Research Intern"
+role: "Master's Student"
 
 # Where they are now
 now_at: Harvard PhD
