@@ -124,6 +124,8 @@ def review_blocks(summary, pr_number, pr_url, ctx):
         notes.append(f"Details were looked up from the DOI {esc(summary['looked_up_doi'])}.")
     if not summary.get("has_abstract"):
         notes.append("No abstract.")
+    if not summary.get("has_month"):
+        notes.append("No month in the BibTeX, so the site dates it January 1.")
     notes.append("Nothing is published until you approve.")
 
     return [

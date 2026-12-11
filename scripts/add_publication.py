@@ -14,6 +14,10 @@ Given one BibTeX entry (or a DOI or arXiv link to look the entry up), it:
 
 Nothing is written until every check has passed. It does not commit.
 
+The import tool dates a paper by its entry's `month`, and dates one without
+a month January 1, which puts it below the year's other papers on the
+Publication page. `--month` gives the month for such an entry.
+
 The Slack bot's workflow (.github/workflows/slack-add-publication.yml) runs
 this script. You can run it yourself too, from the repo root, with the Python
 environment from "Local Test" in README.md:
@@ -28,6 +32,7 @@ merge_bib() below.
 """
 
 import argparse
+import calendar
 import csv
 import json
 import re
@@ -305,6 +310,23 @@ def import_entry(entry_text, folder):
     return page
 
 
+def check_month(month):
+    """The month from --month as a number, or None when none was given."""
+    month = (month or "").strip()
+    if not month:
+        return None
+    if not month.isdigit() or not 1 <= int(month) <= 12:
+        raise UserError(f"The month '{month}' has to be a number from 1 to 12.")
+    return int(month)
+
+
+def has_month(entry):
+    """Whether the import tool will find the paper's month: in `month`, or in
+    a `date` such as 2026-04 or 2026-04-15. Without one it dates the paper
+    January 1."""
+    return bool(entry.get("month", "").strip()) or "-" in entry.get("date", "")
+
+
 def check_project_site(address):
     """The paper's own project website, or "" when none was given.
 
@@ -351,7 +373,7 @@ def append_to_bib(entry_text):
     BIB.write_text(text.rstrip("\n") + "\n\n" + entry_text, encoding="utf-8")
 
 
-def summarize(page, key, directions, looked_up):
+def summarize(page, key, directions, looked_up, with_month):
     front = yaml.safe_load(page.read_text(encoding="utf-8").split("---")[1])
     data = yaml.safe_load(DIRECTIONS_FILE.read_text(encoding="utf-8"))
     titles = {d["id"]: d["title"] for d in data["directions"]}
@@ -376,6 +398,7 @@ def summarize(page, key, directions, looked_up):
         "type": (front.get("publication_types") or [""])[0],
         "link": link,
         "has_abstract": bool(front.get("abstract")),
+        "has_month": with_month,
         "directions": directions,
         "direction_titles": [titles[d] for d in directions],
         "project_site": front.get("url_project") or "",
@@ -383,11 +406,12 @@ def summarize(page, key, directions, looked_up):
     }
 
 
-def add_publication(text, directions, abstract="", project_site=""):
+def add_publication(text, directions, abstract="", project_site="", month=""):
     from academic.import_bibtex import slugify
 
     directions = check_directions(directions)
     project_site = check_project_site(project_site)
+    month = check_month(month)
     entry, looked_up = read_entry(text)
     check_fields(entry)
     for field in DROPPED_FIELDS:
@@ -395,6 +419,8 @@ def add_publication(text, directions, abstract="", project_site=""):
     abstract = " ".join(abstract.split())
     if abstract and not entry.get("abstract", "").strip():
         entry["abstract"] = abstract.replace("{", "").replace("}", "")
+    if month and not has_month(entry):
+        entry["month"] = calendar.month_name[month]
     entry["ID"] = make_key(entry)
     folder = slugify(entry["ID"])
     check_not_duplicate(entry, folder)
@@ -404,7 +430,7 @@ def add_publication(text, directions, abstract="", project_site=""):
     page = import_entry(entry_text, folder)
     add_directions(page, directions, project_site)
     append_to_bib(entry_text)
-    return summarize(page, entry["ID"], directions, looked_up)
+    return summarize(page, entry["ID"], directions, looked_up, has_month(entry))
 
 
 # ------------------------------------------------- merging two bib files
@@ -442,6 +468,7 @@ def main():
     parser.add_argument("-d", "--directions", default="", help="direction ids, comma-separated, main one first")
     parser.add_argument("--abstract-file", help="file with the abstract, used when the entry has none")
     parser.add_argument("--project-site", default="", help="the paper's own project website, written as url_project")
+    parser.add_argument("--month", default="", help="month it was published, 1 to 12, used when the entry has none")
     parser.add_argument("--summary", help="write the result here as JSON")
     parser.add_argument(
         "--merge-bib",
@@ -462,7 +489,7 @@ def main():
     abstract = Path(args.abstract_file).read_text(encoding="utf-8") if args.abstract_file else ""
     directions = [d.strip() for d in args.directions.split(",") if d.strip()]
     try:
-        summary = add_publication(text, directions, abstract, args.project_site)
+        summary = add_publication(text, directions, abstract, args.project_site, args.month)
         code = 0
         print(f"Added {summary['key']} as content/publication/{summary['folder']}/")
         print(f"  {summary['title']}")

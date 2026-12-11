@@ -1,5 +1,5 @@
-"""Tests for bot.py, notify.py and scripts/add_news.py. Run in this folder
-with:  python -m unittest -v
+"""Tests for bot.py, notify.py, scripts/add_news.py, and the month rules of
+scripts/add_publication.py. Run in this folder with:  python -m unittest -v
 
 Slack and GitHub are replaced by fakes, so nothing is sent anywhere.
 """
@@ -26,6 +26,7 @@ logging.disable(logging.CRITICAL)  # The error paths below log on purpose.
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import add_news  # noqa: E402
+import add_publication  # noqa: E402
 
 DIRECTIONS_FILE = ROOT / "data" / "research_directions.yaml"
 DIRECTION_IDS = [d["id"] for d in yaml.safe_load(DIRECTIONS_FILE.read_text(encoding="utf-8"))["directions"]]
@@ -64,8 +65,8 @@ class FakeWeb:
         return io.BytesIO(b"")
 
 
-def submission(entry, directions=("personal-health-agents",), abstract=None, where=None, project_site=None):
-    """A sent form. Without project_site it is a form from before that box existed."""
+def submission(entry, directions=("personal-health-agents",), abstract=None, where=None, project_site=None, month=None):
+    """A sent form. Without project_site or month it is a form from before that box existed."""
     values = {
         "entry": {"value": {"value": entry}},
         "directions": {"value": {"selected_options": [{"value": d} for d in directions]}},
@@ -73,6 +74,8 @@ def submission(entry, directions=("personal-health-agents",), abstract=None, whe
     }
     if project_site is not None:
         values["project_site"] = {"value": {"value": project_site}}
+    if month is not None:
+        values["month"] = {"value": {"selected_option": {"value": month} if month else None}}
     return {
         "callback_id": "publication_submit",
         "private_metadata": json.dumps(where or {}),
@@ -216,6 +219,27 @@ class BotTest(unittest.TestCase):
         self.assertEqual(self.ack.last["response_action"], "errors")
         self.assertIn("project_site", self.ack.last["errors"])
         self.assertEqual(self.web.github, [])
+
+    def test_the_form_has_an_optional_month_box(self):
+        bot.on_command(self.ack, {"trigger_id": "T", "user_id": "UMEMBER"}, self.client, self.respond)
+        blocks = self.client.views_open.call_args.kwargs["view"]["blocks"]
+        (box,) = [b for b in blocks if b.get("block_id") == "month"]
+        self.assertIs(box["optional"], True)
+        self.assertEqual(box["element"]["action_id"], "value")
+        options = box["element"]["options"]
+        self.assertEqual([o["value"] for o in options], [str(m) for m in range(1, 13)])
+        self.assertEqual([options[0]["text"]["text"], options[11]["text"]["text"]], ["January", "December"])
+
+    def test_a_month_is_passed_on_to_the_workflow(self):
+        bot.on_submit(self.ack, {"user": {"id": "UMEMBER"}}, submission("@article{x, title={T}}", month="6"), self.client)
+        self.assertEqual(self.ack.calls, [{"args": ()}])
+        self.assertEqual(self.web.github[0]["body"]["inputs"]["month"], "6")
+
+    def test_no_month_or_a_form_without_the_box_sends_no_input(self):
+        for month in (None, ""):
+            self.web.github.clear()
+            bot.on_submit(self.ack, {"user": {"id": "UMEMBER"}}, submission("@article{x, title={T}}", month=month), self.client)
+            self.assertNotIn("month", self.web.github[0]["body"]["inputs"], repr(month))
 
     def test_a_doi_is_accepted_and_from_add_paper_the_confirmation_is_a_direct_message(self):
         view = submission("https://doi.org/10.1145/3613904.3642000", where={"reply_channel": "UMEMBER"})
@@ -406,6 +430,16 @@ class ApprovalCardTest(unittest.TestCase):
         fields = self.card_fields({"title": "T", "direction_titles": ["X"], "project_site": ""})
         self.assertEqual([f["text"].split("\n")[0] for f in fields], ["*Research directions*", "*Requested by*"])
 
+    def test_the_card_says_when_the_bibtex_has_no_month(self):
+        import notify
+
+        def notes(**summary):
+            blocks = notify.review_blocks({"title": "T", "has_abstract": True, **summary}, "12", "https://github.com/o/r/pull/12", {})
+            return [b for b in blocks if b["type"] == "context"][0]["elements"][0]["text"]
+
+        self.assertEqual(notes(has_month=False), "No month in the BibTeX, so the site dates it January 1. Nothing is published until you approve.")
+        self.assertEqual(notes(has_month=True), "Nothing is published until you approve.")
+
     def news_card(self, **summary):
         import notify
 
@@ -435,6 +469,23 @@ class ApprovalCardTest(unittest.TestCase):
             self.assertEqual(buttons["block_id"], f"{kind}_decision")
             self.assertEqual([b["action_id"] for b in buttons["elements"]], [f"{kind}_approve", f"{kind}_decline", f"{kind}_view"])
             self.assertEqual(json.loads(buttons["elements"][0]["value"])["pr"], 12)
+
+
+class PublicationMonthTest(unittest.TestCase):
+    """The month rules of scripts/add_publication.py. Adding a paper itself
+    needs the import tool, which the bot's server does not have."""
+
+    def test_a_month_is_found_in_month_or_in_a_dated_date(self):
+        for entry in ({"month": "June"}, {"month": "jun"}, {"month": "6"}, {"date": "2026-06"}, {"date": "2026-01-15"}):
+            self.assertTrue(add_publication.has_month(entry), entry)
+        for entry in ({}, {"year": "2026"}, {"date": "2026"}, {"month": " "}):
+            self.assertFalse(add_publication.has_month(entry), entry)
+
+    def test_the_month_from_the_form_is_a_number_from_1_to_12_or_nothing(self):
+        self.assertEqual([add_publication.check_month(m) for m in ("", None, " ", "1", "12", " 6 ")], [None, None, None, 1, 12, 6])
+        for month in ("0", "13", "June", "-1", "1.5"):
+            with self.assertRaises(add_publication.UserError, msg=month):
+                add_publication.check_month(month)
 
 
 class NewsScriptTest(unittest.TestCase):

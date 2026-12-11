@@ -16,6 +16,7 @@ Setup, settings and the whole flow: slack-bot/README.md.
 Run it with:  python bot.py     (settings come from .env in this folder)
 """
 
+import calendar
 import json
 import logging
 import os
@@ -136,7 +137,8 @@ def on_submit(ack, body, view, client):
     entry = (values["entry"]["value"].get("value") or "").strip()
     directions = [o["value"] for o in values["directions"]["value"].get("selected_options") or []]
     abstract = (values["abstract"]["value"].get("value") or "").strip()
-    # Optional. A form opened before the bot learned this box has no such block.
+    # Optional. A form opened before the bot learned these boxes has no such blocks.
+    month = (((values.get("month") or {}).get("value") or {}).get("selected_option") or {}).get("value") or ""
     project_site = (((values.get("project_site") or {}).get("value") or {}).get("value") or "").strip()
     where = parse(view.get("private_metadata"))
     user = body["user"]["id"]
@@ -171,6 +173,8 @@ def on_submit(ack, body, view, client):
         inputs["abstract"] = abstract
     # Sent only when filled in, so a request without one still works with a
     # copy of the workflow that does not know this input yet.
+    if month:
+        inputs["month"] = month
     if project_site:
         inputs["project_site"] = project_site
     problem = start_workflow(ADD_WORKFLOW, inputs)
@@ -377,6 +381,25 @@ def form(directions, where):
                 "label": {"type": "plain_text", "text": "Abstract"},
                 "hint": {"type": "plain_text", "text": "Only needed when you sent a DOI, or BibTeX without an abstract."},
                 "element": {"type": "plain_text_input", "action_id": "value", "multiline": True, "max_length": 3000},
+            },
+            {
+                "type": "input",
+                "block_id": "month",
+                "optional": True,
+                "label": {"type": "plain_text", "text": "Month"},
+                "hint": {
+                    "type": "plain_text",
+                    "text": "Only needed when the BibTeX has no month. Papers are listed newest first, and one without a month counts as January.",
+                },
+                "element": {
+                    "type": "static_select",
+                    "action_id": "value",
+                    "placeholder": {"type": "plain_text", "text": "The month it was published"},
+                    "options": [
+                        {"text": {"type": "plain_text", "text": calendar.month_name[m]}, "value": str(m)}
+                        for m in range(1, 13)
+                    ],
+                },
             },
             {
                 "type": "input",
