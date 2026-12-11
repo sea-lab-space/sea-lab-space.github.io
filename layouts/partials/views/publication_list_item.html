@@ -17,9 +17,14 @@
     direction ids, one lowercase-able search string, and the paper's own page
     on this site (`data-page`), which tells the script which row a reader
     arriving from a paper page came from.
-  * The title opens the paper itself, in a new tab, not its page on this site
-    (Orson's review). Where it goes comes from functions/paper_link.html, the
-    same order the Research cards use.
+  * The title opens the paper's project website when it has one, else the
+    paper itself, in a new tab, not its page on this site (Orson's review).
+    Where it goes comes from functions/paper_link.html, the same order the
+    Research cards use. The "Details" button after the other buttons is the
+    link to the paper's page on this site. A paper with a project website has
+    no page here (functions/project_site.html), so its row has no "Details";
+    its "Project Website" button (the theme's, from `url_project`) takes that
+    place.
 */ -}}
 {{- $item := .item -}}
 {{- $paper := partialCached "functions/paper_link.html" $item $item.RelPermalink -}}
@@ -86,9 +91,16 @@
 
   {{ partial "award_icons.html" $item }}
 
-  {{ if $has_attachments }}
+  {{- /* The buttons. "Details" opens the paper's own page on this site
+         (abstract, research direction, related papers). It is on every row,
+         so each paper page is linked from the list and search engines can
+         find it. The words after "Details" are for screen readers. */}}
   <div class="flex space-x-3">
-    {{ partial "page_links" (dict "page" $item "is_list" 1) }}
+    {{ if $has_attachments }}{{ partial "page_links" (dict "page" $item "is_list" 1) }}{{ end }}
+    {{- if not (partial "functions/project_site.html" $item) }}
+    <a class="btn btn-outline-primary btn-page-header btn-sm" href="{{ $item.RelPermalink }}">
+      Details<span class="sr-only">: {{ $item.Title }}</span>
+    </a>
+    {{- end }}
   </div>
-  {{ end }}
 </div>

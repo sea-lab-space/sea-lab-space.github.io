@@ -1,0 +1,12 @@
+{{- /*
+  The permanent identifiers (`@id`) of the site-wide things in the structured
+  data. Returns a dict: "website", "org", "directions".
+  Every page refers to the lab and the site by these ids, so a reader that
+  collects several pages sees one lab, not many.
+*/ -}}
+{{- $base := site.BaseURL -}}
+{{- return (dict
+    "website" (print $base "#website")
+    "org" (print $base (strings.TrimPrefix "/" (site.Data.site_entity.organization.id | default "#organization")))
+    "directions" (print ("research/" | absURL) "#directions")
+) -}}

@@ -1,0 +1,5 @@
+{{- /*
+  Is this page the profile of someone with a folder in content/authors/?
+  Input: a page. Returns true or false.
+*/ -}}
+{{- return (and (eq .Kind "term") (eq .Data.Plural "authors") (ne .File nil)) -}}

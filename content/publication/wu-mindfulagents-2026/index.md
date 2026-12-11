@@ -11,9 +11,9 @@ authors:
 - Bashima Islam
 - Lizbeth Benson
 - Irene Tung
-- David Creswell
+- J David Creswell
 - Xuhai Xu
-date: '2026-01-01'
+date: '2026-04-01'
 publishDate: '2026-05-05T16:22:53.591411Z'
 publication_types:
 - paper-conference
@@ -37,9 +37,7 @@ abstract: 'Mindfulness meditation is a widely accessible and evidence-based meth
   needs in various contexts, supporting sustained practice. Our findings highlight
   the potential of LLM-driven personalization for enhancing user engagement in digital
   mindfulness meditation interventions.'
-links:
-- name: Project Website
-  url: https://sea-lab.space/mindfulagents/
+url_project: https://sea-lab.space/mindfulagents/
 awards:
 - "honorable mention award"
 directions:

@@ -1,0 +1,68 @@
+{{- /*
+  The page's description: the text search engines may show under the title,
+  and the text shared links preview. Input: a page. Returns plain text.
+
+  Where it comes from, first match wins:
+  1. `description:` in the page's front matter (write one for a new page).
+  2. Homepage: `organization.description` in data/site_entity.yaml.
+  3. A research direction page: the direction's `description` in
+     data/research_directions.yaml.
+  4. A paper: its abstract, cut to about 300 characters. A paper without an
+     abstract gets a sentence built from its title, authors, venue and year.
+  5. A member profile: name, role and the start of the bio.
+  6. An outside co-author's page: one sentence naming them.
+  7. Anything else: `summary:`, then the site description in
+     config/_default/params.yaml (marketing.seo.description).
+
+  So every page has a description of its own without anyone writing one, and
+  a hand-written `description:` always wins.
+*/ -}}
+{{- $entity := site.Data.site_entity -}}
+{{- $lab := $entity.organization.name -}}
+{{- $desc := "" -}}
+{{- if .Params.description -}}
+  {{- $desc = partial "seo/plain.html" .Params.description -}}
+{{- else if .IsHome -}}
+  {{- $desc = partial "seo/plain.html" $entity.organization.description -}}
+{{- else if and (eq .Section "research") .Params.direction -}}
+  {{- with partial "seo/direction.html" .Params.direction }}{{ with .description }}{{ $desc = partial "seo/plain.html" . }}{{ end }}{{ end -}}
+{{- else if and .IsPage (eq .Type "publication") -}}
+  {{- with .Params.abstract -}}
+    {{- $desc = partial "seo/plain.html" . | truncate 300 -}}
+  {{- else -}}
+    {{- $authors := .Params.authors | default slice -}}
+    {{- $by := "" -}}
+    {{- if eq (len $authors) 1 }}{{ $by = index $authors 0 }}
+    {{- else if eq (len $authors) 2 }}{{ $by = printf "%s and %s" (index $authors 0) (index $authors 1) }}
+    {{- else if gt (len $authors) 2 }}{{ $by = printf "%s et al." (index $authors 0) }}{{ end -}}
+    {{- $venue := "" -}}
+    {{- with .Params.publication }}{{ $venue = partial "seo/plain.html" . }}{{ end -}}
+    {{- $desc = printf "%s." (strings.TrimRight "." .Title) -}}
+    {{- with $by }}{{ $desc = printf "%s By %s." $desc (strings.TrimRight "." .) }}{{ end -}}
+    {{- if $venue }}{{ $desc = printf "%s Published in %s, %s." $desc (strings.TrimRight "." $venue) (.Date.Format "2006") }}
+    {{- else }}{{ $desc = printf "%s %s." $desc (.Date.Format "2006") }}{{ end -}}
+    {{- $topics := slice -}}
+    {{- range .Params.directions }}{{ with partial "seo/direction.html" . }}{{ if .has_page }}{{ $topics = $topics | append .title }}{{ end }}{{ end }}{{ end -}}
+    {{- with $topics }}{{ $desc = printf "%s Research %s: %s." $desc (cond (gt (len .) 1) "directions" "direction") (delimit . "; ") }}{{ end -}}
+  {{- end -}}
+{{- else if partial "seo/is_member.html" . -}}
+  {{- $role := partial "seo/plain.html" (.Params.role | default "") -}}
+  {{- if in (.Params.user_groups | default slice) "Alumni" -}}
+    {{- $desc = printf "%s, %s alum" .Title $lab -}}
+    {{- with $role }}{{ $desc = printf "%s (%s)" $desc . }}{{ end -}}
+    {{- $desc = print $desc "." -}}
+    {{- with .Params.now_at }}{{ $desc = printf "%s Now at %s." $desc (partial "seo/plain.html" .) }}{{ end -}}
+  {{- else -}}
+    {{- $desc = .Title -}}
+    {{- with $role }}{{ $desc = printf "%s, %s" $desc . }}{{ end -}}
+    {{- $desc = printf "%s, %s at Columbia University." $desc $lab -}}
+  {{- end -}}
+  {{- with .Plain }}{{ $desc = printf "%s %s" $desc (partial "seo/plain.html" . | truncate 200) }}{{ end -}}
+{{- else if and (eq .Kind "term") (eq .Data.Plural "authors") -}}
+  {{- $desc = printf "Papers on the %s website that list %s as an author." $lab .Title -}}
+{{- else if .Params.summary -}}
+  {{- $desc = partial "seo/plain.html" .Params.summary -}}
+{{- else -}}
+  {{- $desc = site.Params.marketing.seo.description | default "" -}}
+{{- end -}}
+{{- return $desc -}}

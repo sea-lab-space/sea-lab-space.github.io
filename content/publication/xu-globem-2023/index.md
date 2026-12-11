@@ -55,12 +55,16 @@ abstract: There is a growing body of research revealing that longitudinal passiv
 links:
 - name: URL
   url: https://dl.acm.org/doi/10.1145/3569485
+- name: Code
+  url: https://github.com/UW-EXP/GLOBEM
+url_project: https://the-globem.github.io/
 directions:
   - human-centered-evaluation
   - human-centered-health-foundation-models
 selected: true
 highlight: human-centered-evaluation
 highlight_rank: 1
+pi_site: true
 awards:
 - "distinguished paper award"
 ---

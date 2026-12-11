@@ -1,4 +1,11 @@
 ---
+# Unpublished, not deleted: this arXiv preprint is the same paper as MDAgents
+# (kim-md-agents-adaptive-collaboration-2024, NeurIPS 2024). Its old address redirects there.
+# Remove this build block to show it again.
+build:
+  list: never
+  render: never
+  publishResources: false
 title: Adaptive Collaboration Strategy for LLMs in Medical Decision Making
 authors:
 - Yubin Kim

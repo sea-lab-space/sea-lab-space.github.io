@@ -1,0 +1,17 @@
+{{- /*
+  Display name for a lab member, shared by the Research cards so they match
+  the Publications list (page_metadata_authors.html), which shows a member's
+  profile title (`.LinkTitle`, e.g. `Xuhai "Orson" Xu`) instead of the name as written on
+  the paper.
+  Input: an author name exactly as written on a paper.
+  Returns: the member's profile title, or "" when the author has no profile.
+  Uses the same folder rule as functions/lab_member_url.html.
+*/ -}}
+{{- $slug := replaceRE `\s+` "-" (lower (trim (string .) " ")) -}}
+{{- $name := "" -}}
+{{- if fileExists (printf "content/authors/%s/_index.md" $slug) -}}
+  {{- with site.GetPage (printf "/authors/%s" $slug) -}}
+    {{- $name = .LinkTitle -}}
+  {{- end -}}
+{{- end -}}
+{{- return $name -}}

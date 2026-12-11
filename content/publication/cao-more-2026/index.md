@@ -6,12 +6,12 @@ authors:
 - Yishu Ji
 - Yue Fu
 - Sahiti Dharmavaram
-- Meghan Turchioe
+- Meghan Reading Turchioe
 - Natalie C Benda
 - Lena Mamykina
 - Yuling Sun
 - Xuhai Xu
-date: '2026-01-01'
+date: '2026-04-01'
 publishDate: '2026-05-05T16:21:55.727534Z'
 publication_types:
 - paper-conference
@@ -36,6 +36,7 @@ abstract: Large language models (LLMs) have been increasingly adopted to support
 links:
 - name: URL
   url: https://doi.org/10.1145/3772318.3791946
+url_project: https://sea-lab.space/More-Than-Decision-Support/
 directions:
   - personal-health-agents
   - human-centered-evaluation

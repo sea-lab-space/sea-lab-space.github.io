@@ -46,9 +46,10 @@ education:
 #   For an email link, use "fas" icon pack, "envelope" icon, and a link in the
 #   form "mailto:your-email@example.com" or "#contact" for contact widget.
 social:
-  - icon: globe
-    icon_pack: fas
-    link: https://github.com/jace-hong
+  # Same link as the GitHub icon below, so hidden to avoid two icons for one page:
+  # - icon: globe
+  #   icon_pack: fas
+  #   link: https://github.com/jace-hong
   - icon: envelope
     icon_pack: fas
     link: 'mailto:sh4546@columbia.edu'

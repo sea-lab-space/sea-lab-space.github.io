@@ -1,0 +1,25 @@
+{{- /*
+  The page's place in the site as a structured data BreadcrumbList:
+  Home, then each section above the page, then the page. Input: a page.
+  Returns a dict, or an empty dict on the homepage.
+  A member profile sits under People, since /author/ has no page of its own.
+*/ -}}
+{{- $p := . -}}
+{{- $node := dict -}}
+{{- if not $p.IsHome -}}
+  {{- $trail := slice (dict "name" "Home" "url" site.Home.Permalink) -}}
+  {{- if partial "seo/is_member.html" $p -}}
+    {{- with site.GetPage "/people" }}{{ $trail = $trail | append (dict "name" .Title "url" .Permalink) }}{{ end -}}
+  {{- else -}}
+    {{- range $p.Ancestors.Reverse -}}
+      {{- if and (not .IsHome) .Permalink .Title }}{{ $trail = $trail | append (dict "name" .Title "url" .Permalink) }}{{ end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $trail = $trail | append (dict "name" $p.Title "url" $p.Permalink) -}}
+  {{- $items := slice -}}
+  {{- range $i, $c := $trail -}}
+    {{- $items = $items | append (dict "@type" "ListItem" "position" (add $i 1) "name" $c.name "item" $c.url) -}}
+  {{- end -}}
+  {{- $node = dict "@type" "BreadcrumbList" "@id" (print $p.Permalink "#breadcrumb") "itemListElement" $items -}}
+{{- end -}}
+{{- return $node -}}

@@ -47,4 +47,5 @@ directions:
   - clinician-ai-collaboration
   - human-centered-health-foundation-models
 selected: true
+pi_site: true
 ---

@@ -16,9 +16,9 @@ main:
   # - name: News
   #   url: news
   #   weight: 30
-  - name: Publication
+  - name: Publications
     url: publication
     weight: 30
-  - name: JOIN US
+  - name: Join Us
     url: joinus
     weight: 40

@@ -1,0 +1,59 @@
+{{- /*
+  The full structured data description of the lab. Returns a dict.
+  Printed on the homepage and the People page. Everything comes from
+  data/site_entity.yaml, data/research_directions.yaml (research areas), and
+  the profiles in content/authors/ (members and alumni).
+*/ -}}
+{{- $entity := site.Data.site_entity -}}
+{{- $e := $entity.organization -}}
+{{- $ids := partialCached "seo/ld_ids.html" . -}}
+{{- $node := dict "@type" ($e.type | default "Organization") "@id" $ids.org "name" $e.name "url" site.BaseURL -}}
+{{- with $e.alternate_names }}{{ $node = merge $node (dict "alternateName" .) }}{{ end -}}
+{{- with $e.description }}{{ $node = merge $node (dict "description" (partial "seo/plain.html" .)) }}{{ end -}}
+{{- with resources.GetMatch "media/logo.*" }}{{ $node = merge $node (dict "logo" .Permalink) }}{{ end -}}
+{{- with resources.GetMatch "media/sharing.*" }}{{ $node = merge $node (dict "image" .Permalink) }}{{ end -}}
+{{- with $e.same_as }}{{ $node = merge $node (dict "sameAs" .) }}{{ end -}}
+{{- with $e.address -}}
+  {{- $node = merge $node (dict "address" (dict "@type" "PostalAddress" "streetAddress" .street "addressLocality" .city "addressRegion" .region "postalCode" .postcode "addressCountry" .country)) -}}
+{{- end -}}
+
+{{- /* Parent institution, innermost first. */ -}}
+{{- with $entity.parent -}}
+  {{- $parent := dict "@type" "Organization" "@id" .url "name" .name "url" .url -}}
+  {{- with .parent }}{{ $parent = merge $parent (dict "parentOrganization" (dict "@type" "CollegeOrUniversity" "@id" .url "name" .name "url" .url)) }}{{ end -}}
+  {{- $node = merge $node (dict "parentOrganization" $parent) -}}
+{{- end -}}
+
+{{- /* Research areas: the broad fields, then each direction with a page. */ -}}
+{{- $topics := slice -}}
+{{- range $e.fields }}{{ $topics = $topics | append . }}{{ end -}}
+{{- range site.Data.research_directions.directions -}}
+  {{- $d := partial "seo/direction.html" .id -}}
+  {{- if $d.has_page }}{{ $topics = $topics | append (dict "@type" "DefinedTerm" "@id" (print $d.url "#topic") "name" $d.title "url" $d.url) }}{{ end -}}
+{{- end -}}
+{{- with $topics }}{{ $node = merge $node (dict "knowsAbout" .) }}{{ end -}}
+
+{{- /* People: Researchers are members (the PI among them, with the role
+       "Principal Investigator"); the Alumni group is alumni. `pi.founder: true`
+       in data/site_entity.yaml also names the PI as the lab's founder. */ -}}
+{{- $pi := $entity.pi -}}
+{{- $members := slice -}}
+{{- $alumni := slice -}}
+{{- range where site.Pages "Kind" "term" -}}
+  {{- if partial "seo/is_member.html" . -}}
+    {{- $slug := path.Base .File.Dir -}}
+    {{- $ref := dict "@type" "Person" "@id" (print .Permalink "#person") "name" .Title "url" .Permalink -}}
+    {{- with .Params.role }}{{ $ref = merge $ref (dict "jobTitle" (partial "seo/plain.html" .)) }}{{ end -}}
+    {{- if eq $slug $pi.author -}}
+      {{- $ref = dict "@type" "Person" "@id" $pi.id "name" $pi.name "url" $pi.url "jobTitle" $pi.role_in_lab "sameAs" (slice .Permalink) -}}
+      {{- with $pi.alternate_names }}{{ $ref = merge $ref (dict "alternateName" .) }}{{ end -}}
+    {{- end -}}
+    {{- $groups := .Params.user_groups | default slice -}}
+    {{- if in $groups "Alumni" }}{{ $alumni = $alumni | append $ref }}
+    {{- else if in $groups "Researchers" }}{{ $members = $members | append $ref }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- if $pi.founder }}{{ $node = merge $node (dict "founder" (dict "@type" "Person" "@id" $pi.id "name" $pi.name "url" $pi.url)) }}{{ end -}}
+{{- with $members }}{{ $node = merge $node (dict "member" .) }}{{ end -}}
+{{- with $alumni }}{{ $node = merge $node (dict "alumni" .) }}{{ end -}}
+{{- return $node -}}

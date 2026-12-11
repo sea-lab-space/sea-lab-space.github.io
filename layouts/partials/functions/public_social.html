@@ -1,0 +1,21 @@
+{{- /*
+  The social links a profile shows publicly. Shared by every template that
+  renders `social:` (social_links.html, blocks/v1/about.html,
+  blocks/about.avatar.html, blocks/about.biography.html and the navbar).
+
+  Email links are never shown on this site, as agreed with the repo
+  maintainer: any entry with the envelope icon or a mailto: link is left out.
+  The addresses stay in each profile's front matter, so showing them again is
+  a change to this one file.
+
+  Input: a profile's `social` list (may be nil).
+  Returns: the same list without email entries.
+*/ -}}
+{{- $out := slice -}}
+{{- range . -}}
+  {{- $scheme := (urls.Parse (string .link)).Scheme -}}
+  {{- if not (or (eq .icon "envelope") (eq $scheme "mailto")) -}}
+    {{- $out = $out | append . -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

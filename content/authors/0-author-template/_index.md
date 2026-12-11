@@ -28,7 +28,8 @@ organizations:
   - name: 
     url: ''
 
-# Short bio (displayed in user profile at end of posts)
+# Short bio (displayed in user profile at end of posts). Also shown on your
+# profile page when the page has no body text below the front matter.
 bio: 
 
 interests:
@@ -43,8 +44,8 @@ education:
 
 # Social/Academic Networking
 # For available icons, see: https://hugoblox.com/docs/reference/icons
-#   For an email link, use "fas" icon pack, "envelope" icon, and a link in the
-#   form "mailto:your-email@example.com" or "#contact" for contact widget.
+#   Email links (the "envelope" icon or a "mailto:" link) are not shown on the
+#   site; see layouts/partials/functions/public_social.html.
 social:
   - icon: globe
     icon_pack: fas
@@ -58,6 +59,11 @@ social:
   - icon: github
     icon_pack: fab
     link: https://github.com/your-user-name
+  # LinkedIn: use the linkedin icon (not globe, which is for a personal website)
+  # and a plain profile link with nothing after the last slash. Uncomment to use.
+  # - icon: linkedin
+  #   icon_pack: fab
+  #   link: https://www.linkedin.com/in/your-profile/
 
 # Link to a PDF of your resume/CV from the About widget.
 # To enable, copy your resume/CV to `static/files/cv.pdf` and uncomment the lines below.

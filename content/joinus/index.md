@@ -1,5 +1,7 @@
 ---
 title: Join Us
+# Shown by search engines and link previews, not on the page itself.
+description: "Openings at the SEA Lab at Columbia University for postdoctoral researchers, PhD students, and visiting roles, with answers to common questions about joining the lab."
 date: 2024-09-30
 
 type: landing
@@ -30,9 +32,9 @@ sections:
         Please contact Orson (xx2489 (at) columbia.edu) for more details.
         {{< /details >}}
 
-        ### Ph.D. Student
+        ### PhD Student
         {{< details title="Learn More" >}}
-        We are recruiting 1-2 self-motivated Ph.D. students in **Fall 2027**!
+        We are recruiting 1-2 self-motivated PhD students in **Fall 2027**!
         Join us if your research interests include one or more of the following areas:
         - Personal Health Agents
         - Intelligent and Adaptive Interventions for Behavior Change
@@ -41,12 +43,12 @@ sections:
         - Human-Centered Benchmarks and Real-World Evaluation
         - Health Informatics and Integration into Healthcare Systems
 
-        The position can go through either <u>[Biomedical Informatics](https://www.dbmi.columbia.edu/phd-in-biomedical-informatics/)</u> or <u>[Computer Science](https://www.cs.columbia.edu/education/phd/)</u> Ph.D. programs. Please contact Orson (xx2489 (at) columbia.edu) for more details.
+        The position can go through either <u>[Biomedical Informatics](https://www.dbmi.columbia.edu/phd-in-biomedical-informatics/)</u> or <u>[Computer Science](https://www.cs.columbia.edu/education/phd/)</u> PhD programs. Please contact Orson (xx2489 (at) columbia.edu) for more details.
         {{< /details >}}
 
         ### Visiting Role / General Opportunities
 
-        We always welcome undergraduate and graduate students from diverse background. Visiting roles can be either in-person or remote. If you are interested in joining us as a master's, undergraduate, or high school researcher, please fill out <u>[this form](https://forms.gle/zfHRzEqR9USm3sXV8)</u>!
+        We always welcome undergraduate and graduate students from diverse backgrounds. Visiting roles can be either in-person or remote. If you are interested in joining us as a master's, undergraduate, or high school researcher, please fill out <u>[this form](https://forms.gle/zfHRzEqR9USm3sXV8)</u>!
 
         <br />
 
@@ -64,7 +66,7 @@ sections:
 
         #### Q: What's the best way to learn about current projects in SEA Lab?
 
-        A: We regularly update our <u>[Research](/research/)</u> and <u>[Publication](/publication/)</u> pages, where you can find the latest work from the lab. You are also welcomed to reach out to any of our members if you are curious to learn more about specific projects—they are always happy to share!
+        A: We regularly update our <u>[Research](/research/)</u> and <u>[Publication](/publication/)</u> pages, where you can find the latest work from the lab. You are also welcome to reach out to any of our members if you are curious to learn more about specific projects—they are always happy to share!
 
         #### Q: What kind of support or mentorship can I expect as a SEA Lab member?
 
@@ -72,15 +74,15 @@ sections:
 
         #### Q: What opportunities are there for collaboration within SEA Lab and across other labs?
 
-        A: Collaboration is an essential skill for researchers. We encourage (while not enforce) collaboration within the team and across other labs. Feel free to reach out to anyone for potential collaboration, whether it's joining their projects or inviting them to join yours.
+        A: Collaboration is an essential skill for researchers. We encourage (but do not require) collaboration within the team and across other labs. Feel free to reach out to anyone for potential collaboration, whether it's joining their projects or inviting them to join yours.
 
         #### Q: What's the vibe working in SEA Lab?
 
-        A: We love what we do. We are dedicated to make real-world impacts. We only do high-quality research and build great stuff. And yes, we may work hard, but we play harder.
+        A: We love what we do. We are dedicated to making real-world impact. We only do high-quality research and build great stuff. And yes, we may work hard, but we play harder.
 
         #### Q: How does compensation work for SEA Lab members?
 
-        A: Ph.D. students will receive full support (tuition waiver + stipend) as outlined by the DBMI/CS programs. We aim to provide as many RAs as possible, with TAs as a backup (which can be a fun and rewarding experience too).
+        A: PhD students will receive full support (tuition waiver + stipend) as outlined by the DBMI/CS programs. We aim to provide as many RAs as possible, with TAs as a backup (which can be a fun and rewarding experience too).
 
     design:
       columns: '1'

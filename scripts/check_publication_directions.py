@@ -17,8 +17,10 @@ How the site decides "which paper goes where":
       highlight: personal-health-agents   # optional, a top card there
       highlight_rank: 1             # optional, order among those cards
       authors_display: "Rui Yang et al."  # optional, short author line
+      pi_site: true                 # optional, no effect today (README, "Research feed")
+      url_project: https://sea-lab.space/MIND/   # optional, the paper's project website
 
-  * `selected`, `highlight` and `highlight_rank` are Orson's decisions. Each
+  * `selected`, `highlight`, `highlight_rank` and `pi_site` are Orson's decisions. Each
     Research page direction shows at most 4 highlight cards. When more papers than
     that name the same highlight, the 4 most recent by `date` show, ordered by
     `highlight_rank` (unranked cards last, newest first).
@@ -37,16 +39,23 @@ Fails (exit 1) when:
   6. `highlight_rank` is set without `highlight`.
   7. Two papers share a `highlight_rank` within the same direction.
   8. A field has the wrong type: `directions` must be a list of strings,
-     `selected` true or false, `highlight` and `authors_display` strings, and
-     `highlight_rank` a whole number from 1 up.
+     `selected` and `pi_site` true or false, `highlight` and `authors_display`
+     strings, and `highlight_rank` a whole number from 1 up.
+  9. `url_project` is not a full web address (http:// or https://).
 
 Warns (printed, but the check still passes) when:
   ("Research page direction" below means neither hidden nor research_page: false.)
   * a Research page direction has no `number` or no `pillars`,
-  * a Research page direction has more than 4 highlights (it names the 4 that show),
+  * a Research page direction has more than 4 highlights (it names the 4 that show
+    and the ones that do not; those are not on orsonxu.com either),
   * a Research page direction has no highlights at all,
   * a highlighted paper has no featured image (featured.png or similar) in
-    its folder, so its Research card shows a plain placeholder.
+    its folder, so its Research card shows a plain placeholder,
+  * a paper with `pi_site: true` has no featured image, so its card on
+    orsonxu.com would have no figure if that site's extra group is switched
+    back on,
+  * a paper lists a project website under `links` (named Project Website,
+    Project, Website and the like) instead of in `url_project`.
 
 New folders from the bib-import pull request have no `directions` yet, so
 they fail this check until someone adds them. That is intended: the lab
@@ -71,6 +80,8 @@ MEDIA = ROOT / "assets" / "media"
 REQUIRED_DIRECTION_FIELDS = ("id", "title", "short_title", "description", "definition")
 PILLARS = ("sense", "empower", "augment")
 LEGACY_TAGS = {"health prediction", "intelligent interaction and intervention", "clinical support"}
+# `links` names that mean a project website, which belongs in `url_project`.
+PROJECT_LINK_NAMES = {"project website", "project site", "project page", "project", "website"}
 MAX_HIGHLIGHTS = 4
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".tif", ".tiff", ".bmp"}
@@ -308,6 +319,18 @@ def check_publication(page, directions, report):
         report.error(where, f"'selected' must be true or false, found {type_name(selected)} "
                             f"({selected!r}). Write it without quotes.")
 
+    # 8: pi_site. Marks the paper for an extra group on Orson's own site, which
+    # reads /research/feed.json. That group is switched off there, so the flag
+    # has no effect today (see "Research feed" in README.md).
+    pi_site = fm.get("pi_site")
+    if pi_site is not None and not isinstance(pi_site, bool):
+        report.error(where, f"'pi_site' must be true or false, found {type_name(pi_site)} "
+                            f"({pi_site!r}). Write it without quotes.")
+    elif pi_site is True and not has_featured_image(page.parent, fm):
+        report.warn(where, "'pi_site' is true but the folder has no featured image "
+                           "(featured.png), so the paper's card on orsonxu.com would have "
+                           "no figure if that site's extra group is switched back on.")
+
     # 5 and 8: highlight
     highlight = fm.get("highlight")
     if highlight is not None:
@@ -345,6 +368,22 @@ def check_publication(page, directions, report):
     if display is not None and (not isinstance(display, str) or not display.strip()):
         report.error(where, f"'authors_display' must be non-empty text, e.g. "
                             f"\"Rui Yang et al.\", found {type_name(display)} ({display!r}).")
+
+    # 9: url_project. A paper's own project website. Every click on the paper
+    # opens it, and the paper's page on this site forwards to it (README,
+    # "Add A New Publication"), so a wrong value sends readers nowhere.
+    project = fm.get("url_project")
+    if project is not None and (not isinstance(project, str)
+                                or not re.fullmatch(r"https?://\S+", project.strip())):
+        report.error(where, f"'url_project' must be the full address of the project website, "
+                            f"starting with https://, found {type_name(project)} ({project!r}).")
+    links = fm.get("links")
+    for item in links if isinstance(links, list) else []:
+        name = item.get("name") if isinstance(item, dict) else None
+        if isinstance(name, str) and name.strip().lower() in PROJECT_LINK_NAMES:
+            report.warn(where, f"'links' has an entry named '{name}'. Write a project website "
+                               f"as 'url_project: <address>' instead, so a click on the paper "
+                               f"opens it and the paper's page here forwards to it.")
 
     return paper
 
@@ -390,7 +429,8 @@ def check_highlights(papers, directions, report):
             if shown and hidden and min(p["date"] for p in shown) == hidden[0]["date"]:
                 tie = " Some papers at the cut-off share a date, so which of them shows may vary."
             report.warn(where, f"Research page direction '{did}' has {len(cards)} highlights, but "
-                               f"only the {MAX_HIGHLIGHTS} most recent show: {names}. Not shown: "
+                               f"only the {MAX_HIGHLIGHTS} most recent show: {names}. Not shown "
+                               f"here, and so not on orsonxu.com either: "
                                f"{', '.join(p['folder'].name for p in hidden)}.{tie}")
 
         for p in cards:
@@ -462,9 +502,11 @@ def main():
     visible = sum(1 for d in directions.values() if on_research_page(d))
     selected = sum(1 for p in papers if p["fm"].get("selected") is True or p["highlight"])
     highlights = sum(1 for p in papers if p["highlight"])
+    pi_site = sum(1 for p in papers if p["fm"].get("pi_site") is True)
     print(f"Publication directions check passed: {len(directions)} directions "
           f"({visible} on the Research page), {len(papers)} publications, {selected} selected, "
-          f"{highlights} highlights, {len(report.warnings)} warnings.")
+          f"{highlights} highlights, {pi_site} marked pi_site, "
+          f"{len(report.warnings)} warnings.")
     return 0
 
 

@@ -70,11 +70,10 @@
         {{- $id := .id }}
         {{- $in_direction := where $selected "Params.directions" "intersect" (slice $id) }}
 
-        {{- /* Up to 4 highlight cards: the 4 most recent highlights, ordered by
-               highlight_rank (1 first), then any unranked ones, newest first. */}}
-        {{- $top := first 4 (where $selected "Params.highlight" $id).ByDate.Reverse }}
-        {{- $ranked := sort (where $top "Params.highlight_rank" "!=" nil) "Params.highlight_rank" "asc" }}
-        {{- $unranked := (complement $ranked $top).ByDate.Reverse }}
+        {{- /* Up to 4 highlight cards, in display order. The rule lives in
+               functions/direction_highlights.html, which the research feed
+               (_default/research-feed.json) uses too. */}}
+        {{- $cards := partial "functions/direction_highlights.html" (dict "id" $id "selected" $selected) }}
       <section class="research-direction" aria-labelledby="{{ $id }}">
         <div class="section-custom-header">
           <div class="section-heading">
@@ -83,10 +82,9 @@
         </div>
         <p class="research-direction__description">{{ .description | $page.RenderString }}</p>
 
-        {{- if or $ranked $unranked }}
+        {{- if $cards }}
         <ul class="paper-grid">
-          {{- range $ranked }}{{ partialCached "views/paper_card.html" (dict "item" .) .RelPermalink }}{{ end }}
-          {{- range $unranked }}{{ partialCached "views/paper_card.html" (dict "item" .) .RelPermalink }}{{ end }}
+          {{- range $cards }}{{ partialCached "views/paper_card.html" (dict "item" .) .RelPermalink }}{{ end }}
         </ul>
         {{- end }}
 
@@ -125,6 +123,14 @@
         {{- range $unranked }}{{ partialCached "views/paper_card.html" (dict "item" .) .RelPermalink }}{{ end }}
         {{- range $rest }}{{ partialCached "views/paper_card.html" (dict "item" .) .RelPermalink }}{{ end }}
       </ul>
+
+      {{- /* The direction's own page (layouts/research/single.html): every
+             paper, the lab members behind them, and resources. */}}
+      {{- with site.GetPage (printf "/research/%s" $id) }}
+      <p class="research-browse-all">
+        <a href="{{ .RelPermalink }}">More about this direction: all papers and people →</a>
+      </p>
+      {{- end }}
 
       {{- with $pub_list_url }}
       <p class="research-browse-all">

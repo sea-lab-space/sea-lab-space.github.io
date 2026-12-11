@@ -20,6 +20,14 @@ on:
         description: Abstract, used when the entry has none
         required: false
         type: string
+      month:
+        description: Month it was published, 1 to 12, used when the entry has none
+        required: false
+        type: string
+      project_site:
+        description: The paper's own project website (https://...), if it has one
+        required: false
+        type: string
       context:
         description: Filled in by the Slack bot (who asked, where to reply)
         required: false
@@ -54,12 +62,16 @@ jobs:
           PUB_ENTRY: ${{ inputs.entry }}
           PUB_ABSTRACT: ${{ inputs.abstract }}
           PUB_DIRECTIONS: ${{ inputs.directions }}
+          PUB_MONTH: ${{ inputs.month }}
+          PUB_PROJECT_SITE: ${{ inputs.project_site }}
         run: |
           printf '%s' "$PUB_ENTRY" > "$RUNNER_TEMP/entry.txt"
           printf '%s' "$PUB_ABSTRACT" > "$RUNNER_TEMP/abstract.txt"
           python scripts/add_publication.py "$RUNNER_TEMP/entry.txt" \
             --directions "$PUB_DIRECTIONS" \
             --abstract-file "$RUNNER_TEMP/abstract.txt" \
+            --month "$PUB_MONTH" \
+            --project-site "$PUB_PROJECT_SITE" \
             --summary "$RUNNER_TEMP/summary.json"
 
       # GitHub does not start pull request checks on a pull request that a
@@ -98,6 +110,10 @@ jobs:
             echo
             echo "- Adds \`$key\` to \`sea-lab-publication.bib\`."
             echo "- Adds \`content/publication/$folder/\`, with research directions: $(jq -r '.directions | join(", ")' "$RUNNER_TEMP/summary.json")."
+            project=$(jq -r '.project_site // ""' "$RUNNER_TEMP/summary.json")
+            if [ -n "$project" ]; then
+              echo "- Project website (\`url_project\`): $project"
+            fi
             echo
             echo "The author-link and directions checks passed before this was opened."
             echo "A website admin approves or declines it from the card in Slack. Merging it here works too."

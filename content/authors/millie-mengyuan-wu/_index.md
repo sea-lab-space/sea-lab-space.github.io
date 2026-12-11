@@ -7,6 +7,7 @@ slug: millie-mengyuan-wu
 # Old address, kept as a redirect so existing links still work
 aliases:
   - /author/millie-wu/
+  - /author/mengyuan-millie-wu/
 
 # Full Name (for SEO)
 first_name: Millie (Mengyuan)
@@ -55,6 +56,9 @@ education:
 social:
   - icon: globe
     icon_pack: fas
+    link: 'https://mengyuanwu1.github.io/'
+  - icon: linkedin
+    icon_pack: fab
     link: 'https://www.linkedin.com/in/millie-wu'
   - icon: envelope
     icon_pack: fas

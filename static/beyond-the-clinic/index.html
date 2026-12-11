@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en" data-reading-font="instrument-sans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beyond the Clinic: A Large-Scale Evaluation of Augmenting EHR with Wearable Data for Diverse Health Prediction</title>
+<meta name="description" content="In All of Us, the best models combining Fitbit data and electronic health records outperformed the best records-only models on all 10 outcomes by AUROC.">
+<link rel="canonical" href="https://sea-lab.space/beyond-the-clinic/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="SEA Lab">
+<meta property="og:title" content="Beyond the Clinic: A Large-Scale Evaluation of Augmenting EHR with Wearable Data for Diverse Health Prediction">
+<meta property="og:description" content="In All of Us, the best models combining Fitbit data and electronic health records outperformed the best records-only models on all 10 outcomes by AUROC.">
+<meta property="og:url" content="https://sea-lab.space/beyond-the-clinic/">
+<meta property="og:image" content="https://sea-lab.space/beyond-the-clinic/assets/share.png">
+<meta property="og:image:alt" content="Beyond the Clinic. Mean AUROC is higher with EHR and Fitbit data than with EHR alone for each of ten outcomes, comparing the best model in each group.">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="assets/typography.css">
+<link rel="stylesheet" href="assets/icons.css">
+<link rel="stylesheet" href="assets/site.css">
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://sea-lab.space/beyond-the-clinic/#webpage",
+      "url": "https://sea-lab.space/beyond-the-clinic/",
+      "name": "Beyond the Clinic: A Large-Scale Evaluation of Augmenting EHR with Wearable Data for Diverse Health Prediction",
+      "description": "In All of Us, the best models combining Fitbit data and electronic health records outperformed the best records-only models on all 10 outcomes by AUROC.",
+      "about": {
+        "@id": "https://sea-lab.space/publication/wang-clinic-large-scale-evaluation-2025/#article"
+      },
+      "mainEntity": {
+        "@id": "https://sea-lab.space/publication/wang-clinic-large-scale-evaluation-2025/#article"
+      },
+      "publisher": {
+        "@id": "https://sea-lab.space/#organization"
+      }
+    },
+    {
+      "@type": "ScholarlyArticle",
+      "@id": "https://sea-lab.space/publication/wang-clinic-large-scale-evaluation-2025/#article",
+      "url": "https://sea-lab.space/beyond-the-clinic/",
+      "name": "Beyond the Clinic: A Large-Scale Evaluation of Augmenting EHR with Wearable Data for Diverse Health Prediction",
+      "headline": "Beyond the Clinic: A Large-Scale Evaluation of Augmenting EHR with Wearable Data for Diverse Health Prediction",
+      "inLanguage": "en",
+      "datePublished": "2026-05-05",
+      "isPartOf": {
+        "@type": "CreativeWork",
+        "name": "Proceedings of the Fifth Machine Learning for Health Symposium"
+      },
+      "pagination": "295–309",
+      "sameAs": [
+        "https://proceedings.mlr.press/v297/wang26a.html"
+      ],
+      "author": [
+        {
+          "@type": "Person",
+          "name": "Will Ke Wang"
+        },
+        {
+          "@type": "Person",
+          "name": "Rui Yang"
+        },
+        {
+          "@type": "Person",
+          "name": "Chao Pang"
+        },
+        {
+          "@type": "Person",
+          "name": "Karthik Natarajan"
+        },
+        {
+          "@type": "Person",
+          "name": "Nan Liu"
+        },
+        {
+          "@type": "Person",
+          "name": "Daniel McDuff"
+        },
+        {
+          "@type": "Person",
+          "name": "David J. Slotwiner"
+        },
+        {
+          "@type": "Person",
+          "name": "Fei Wang"
+        },
+        {
+          "@type": "Person",
+          "name": "Matthew B.A. McDermott"
+        },
+        {
+          "@type": "Person",
+          "name": "Xuhai Xu",
+          "@id": "https://orsonxu.com/#person"
+        }
+      ],
+      "sourceOrganization": {
+        "@type": "ResearchOrganization",
+        "@id": "https://sea-lab.space/#organization",
+        "name": "SEA Lab",
+        "url": "https://sea-lab.space/"
+      }
+    }
+  ]
+}</script>
+<script src="assets/copy-bibtex.js" defer></script>
+</head>
+<body>
+<header class="wrap"><a href="https://sea-lab.space/" aria-label="SEA Lab home"><img src="assets/sea-lab-logo.png" width="276" height="136" alt=""></a></header>
+<main>
+<div class="wrap lead">
+<div class="intro">
+<p class="eyebrow">ML4H 2025 <span>·</span> PMLR 297 <span>·</span> Published May 2026</p>
+<h1>Beyond the Clinic<span class="sr">:</span> <span class="subtitle">A Large-Scale Evaluation of Augmenting EHR with Wearable Data for Diverse Health Prediction</span></h1>
+<p class="byline"><span><a href="https://willkewang.github.io/about/">Will Ke Wang</a></span>, <span>Rui Yang</span>, <span>Chao Pang</span>, <span><a href="https://www.dbmi.columbia.edu/profile/karthik-natarajan/">Karthik Natarajan</a></span>, <span><a href="https://www.duke-nus.edu.sg/perc/faculty/detail/detail/liu-nan">Nan Liu</a></span>, <span>Daniel McDuff</span>, <span><a href="https://doctors.nyp.org/david-j-slotwiner-md-facs-fhrs/newyork-presbyterian-medical-group-queens-fresh-meadows-cardiology">David J. Slotwiner</a></span>, <span><a href="https://wcm-wanglab.github.io/">Fei Wang</a></span>, <span><a href="https://www.vagelos.columbia.edu/profile/matthew-mcdermott-phd">Matthew B.A. McDermott</a></span>, <span><a href="https://orsonxu.com/">Xuhai Xu</a></span></p>
+<p class="summary">Can daily activity, heart rate and sleep improve predictions from electronic health records (EHRs)? For each of ten outcomes in <em>All of Us</em>, the best EHR + Fitbit model had a higher AUROC than the best EHR-only model.</p>
+<div class="resources"><a href="https://proceedings.mlr.press/v297/wang26a.html"><span class="site-icon site-icon--paper" aria-hidden="true"></span>Paper</a><a href="https://arxiv.org/abs/2509.22920"><span class="site-icon site-icon--preprint" aria-hidden="true"></span>arXiv</a><a href="https://workbench.researchallofus.org/login"><span class="site-icon site-icon--data" aria-hidden="true"></span>Data access</a></div>
+</div>
+<figure class="plot" aria-labelledby="plot-title" aria-describedby="source">
+<h2 id="plot-title">How much did Fitbit data add?</h2>
+<p class="legend"><span class="only">Best EHR only</span><span class="both">Best EHR + Fitbit</span></p>
+<table aria-label="Mean AUROC by outcome for the best model in each group">
+<thead><tr><th scope="col">Outcome</th><th class="scale" aria-hidden="true"><span>0.60</span><span>0.70</span><span>0.80</span><span>0.90</span></th><th scope="col" aria-label="EHR only">EHR</th><th scope="col" aria-label="EHR plus Fitbit">+ Fitbit</th></tr></thead>
+<tbody><tr><th scope="row">Atrial fibrillation</th><td class="track" aria-hidden="true"><i style="left:16.0000%;width:41.7143%"></i></td><td>0.656</td><td>0.802</td></tr>
+<tr><th scope="row">GERD</th><td class="track" aria-hidden="true"><i style="left:16.5714%;width:37.4286%"></i></td><td>0.658</td><td>0.789</td></tr>
+<tr><th scope="row">Type 2 diabetes</th><td class="track" aria-hidden="true"><i style="left:36.5714%;width:36.0000%"></i></td><td>0.728</td><td>0.854</td></tr>
+<tr><th scope="row">Hyperlipidemia</th><td class="track" aria-hidden="true"><i style="left:24.8571%;width:28.0000%"></i></td><td>0.687</td><td>0.785</td></tr>
+<tr><th scope="row">Hypertension</th><td class="track" aria-hidden="true"><i style="left:34.5714%;width:26.5714%"></i></td><td>0.721</td><td>0.814</td></tr>
+<tr><th scope="row">Major depression</th><td class="track" aria-hidden="true"><i style="left:40.2857%;width:19.4286%"></i></td><td>0.741</td><td>0.809</td></tr>
+<tr><th scope="row">Obesity</th><td class="track" aria-hidden="true"><i style="left:34.5714%;width:18.2857%"></i></td><td>0.721</td><td>0.785</td></tr>
+<tr><th scope="row">Sleep apnea</th><td class="track" aria-hidden="true"><i style="left:41.1429%;width:17.1429%"></i></td><td>0.744</td><td>0.804</td></tr>
+<tr><th scope="row">Generalized anxiety</th><td class="track" aria-hidden="true"><i style="left:54.5714%;width:14.8571%"></i></td><td>0.791</td><td>0.843</td></tr>
+<tr><th scope="row">Heart failure</th><td class="track" aria-hidden="true"><i style="left:81.7143%;width:5.4286%"></i></td><td>0.886</td><td>0.905</td></tr>
+</tbody></table>
+<figcaption id="source">Mean AUROC on held-out data. Higher is better. <span>Chart from Supplementary Table 1.</span></figcaption>
+</figure>
+</div>
+<div class="wrap paired top">
+<div class="guide">
+<nav aria-labelledby="guide-title"><h2 id="guide-title">On this page</h2><a href="#cohort"><span class="site-icon site-icon--authors" aria-hidden="true"></span>Who entered the study</a><a href="#models"><span class="site-icon site-icon--system" aria-hidden="true"></span>How the models used each signal</a><a href="#results"><span class="site-icon site-icon--results" aria-hidden="true"></span>What changed with Fitbit data</a><a href="#limits"><span class="site-icon site-icon--design" aria-hidden="true"></span>What the scores can tell us</a></nav>
+<p><strong>Reading the chart</strong> AUROC measures how often a model ranks a randomly chosen case above a randomly chosen control. A score of 0.5 means chance and 1.0 means perfect ranking.</p>
+</div>
+<section class="citation" aria-labelledby="heading"><div class="ctop"><h2 id="heading">BibTeX</h2><span id="bibtex-code-status" role="status"></span><button hidden aria-label="Copy BibTeX" data-copy-bibtex="bibtex-code">Copy</button></div><pre id="bibtex-code">@InProceedings{pmlr-v297-wang26a,
+  title = {Beyond the Clinic: A Large-Scale Evaluation of Augmenting {EHR} with
+    Wearable Data for Diverse Health Prediction},
+  author = {Wang, Will Ke and Yang, Rui and Pang, Chao and Natarajan, Karthik and
+    Liu, Nan and McDuff, Daniel and Slotwiner, David J. and Wang, Fei and McDermott,
+    Matthew B.A. and Xu, Xuhai},
+  booktitle = {Proceedings of the Fifth Machine Learning for Health Symposium},
+  pages = {295--309},
+  year = {2026},
+  editor = {Argaw, Peniel and Zhang, Haoran and Jabbour, Sarah and Chandak, Payal and
+    Ji, Jerry and Mukherjee, Sumit and Salaudeen, Olawale and Chang, Trenton and
+    Healey, Elizabeth and Gröger, Fabian and Adibi, Amin and Hegselmann, Stefan and
+    Wild, Benjamin and Noori, Ayush},
+  volume = {297},
+  series = {Proceedings of Machine Learning Research},
+  publisher = {PMLR},
+  url = {https://proceedings.mlr.press/v297/wang26a.html}
+}</pre></section>
+</div>
+<div class="wash">
+<section class="wrap story" aria-labelledby="cohort">
+<div><p class="eyebrow">01 &nbsp; / &nbsp; Study population</p>
+<h2 id="cohort">Who entered the study?</h2>
+<p>The team assembled a separate group of <em>All of Us</em> volunteers for each condition. Participants needed linked health records, enough valid Fitbit readings and evidence of healthcare visits before and after monitoring began.</p>
+<p>For cases, the first evidence of a condition had to appear at least 180 days after Fitbit tracking began. The prediction date fell one day before the first relevant diagnosis or prescription. For controls, they used the day before the last health record.</p></div>
+<figure class="flow" aria-labelledby="flow-heading"><h3 id="flow-heading">Major depressive disorder cohort</h3>
+<ol><li><b>8,477</b>People with linked records and Fitbit data</li>
+<li><b>3,001</b>Met the study’s case or control criteria</li>
+<li><b>2,391</b>Passed data quality checks</li></ol>
+<div class="split"><span><b>1,914</b>Development</span><span><b>477</b>Held-out test</span></div>
+<figcaption>Participant counts for one outcome. Illustration based on Appendix A.</figcaption>
+</figure></section>
+</div>
+<section class="wrap story" aria-labelledby="models">
+<div><p class="eyebrow">02 &nbsp; / &nbsp; Model design</p>
+<h2 id="models">How the models used each signal</h2>
+<p>The researchers compared two ways to represent each data source. All inputs came from before the prediction date.</p>
+<p>They tested six ways to combine the inputs, including selecting features from each source and varying how much weight each source received. Every combination fed into a logistic regression model.</p></div>
+<div class="sources">
+<h3>Clinical records</h3><p>One approach marked whether each clinical code ever appeared. A second used CEHR-GPT to capture the order and timing of visits.</p>
+<h3>Fitbit readings</h3><p>The team chose the 180-day window with the most valid days in the preceding year. They compared summaries such as average resting heart rate and trends in activity with patterns learned by MOMENT, a general time-series model.</p>
+</div></section>
+<div class="wash">
+<section class="wrap story" aria-labelledby="results">
+<div><p class="eyebrow">03 &nbsp; / &nbsp; Model comparisons</p>
+<h2 id="results">What changed with Fitbit data?</h2>
+<p>The gap varied by condition. For atrial fibrillation, the best combined model reached 0.802 AUROC, up from 0.656 for the strongest EHR baseline. For heart failure, the baseline already reached 0.886 and the combined model scored 0.905.</p>
+<p>The researchers evaluated each method on the same held-out participants for each outcome. They resampled these participants 100 times, using the same draws across models. The test groups excluded people used to train CEHR-GPT.</p></div>
+<div class="case">
+<h3>When the choice of features mattered</h3>
+<p>For major depressive disorder, adding Fitbit summaries to CEHR-GPT improved the mean score. With the same weighting approach, adding MOMENT features left it unchanged at the reported precision.</p>
+<figure><table aria-label="Major depressive disorder, weighted feature combinations versus CEHR-GPT alone"><thead><tr><th scope="col">Model input</th><th scope="col">Mean AUROC ± SD</th></tr></thead><tbody>
+<tr><th scope="row">CEHR-GPT alone</th><td>0.741 ± 0.033</td></tr>
+<tr><th scope="row">+ Fitbit summaries</th><td>0.809 ± 0.027</td></tr>
+<tr><th scope="row">+ MOMENT features</th><td>0.741 ± 0.033</td></tr>
+</tbody></table><figcaption>Weighted combinations in Supplementary Table 2, rows 4 and 6.</figcaption></figure></div>
+<details><summary>Mean AUROC and standard deviations for all ten outcomes</summary>
+<p>Each row compares the best model in each group. For gastroesophageal reflux disease (GERD), both EHR baselines averaged 0.658. The table shows the OMOP baseline, as in Appendix B.</p>
+<table aria-label="AUROC means and standard deviations in Supplementary Table 1">
+<thead><tr><th scope="col">Outcome</th><th scope="col">EHR only</th><th scope="col">EHR + Fitbit</th></tr></thead><tbody><tr><th scope="row">Atrial fibrillation</th><td>0.656 ± 0.074</td><td>0.802 ± 0.050</td></tr>
+<tr><th scope="row">Gastroesophageal reflux disease</th><td>0.658 ± 0.032</td><td>0.789 ± 0.030</td></tr>
+<tr><th scope="row">Type 2 diabetes</th><td>0.728 ± 0.060</td><td>0.854 ± 0.062</td></tr>
+<tr><th scope="row">Hyperlipidemia</th><td>0.687 ± 0.037</td><td>0.785 ± 0.033</td></tr>
+<tr><th scope="row">Hypertension</th><td>0.721 ± 0.034</td><td>0.814 ± 0.028</td></tr>
+<tr><th scope="row">Major depressive disorder</th><td>0.741 ± 0.033</td><td>0.809 ± 0.027</td></tr>
+<tr><th scope="row">Obesity</th><td>0.721 ± 0.035</td><td>0.785 ± 0.039</td></tr>
+<tr><th scope="row">Sleep apnea</th><td>0.744 ± 0.037</td><td>0.804 ± 0.034</td></tr>
+<tr><th scope="row">Generalized anxiety disorder</th><td>0.791 ± 0.031</td><td>0.843 ± 0.030</td></tr>
+<tr><th scope="row">Heart failure</th><td>0.886 ± 0.033</td><td>0.905 ± 0.035</td></tr>
+</tbody></table>
+<p>Values show the mean ± standard deviation across bootstrap samples. Source — Supplementary Table 1.</p></details>
+</section></div>
+<section class="wrap story limits" aria-labelledby="limits"><div><p class="eyebrow">04 &nbsp; / &nbsp; Interpretation</p>
+<h2 id="limits">What the scores can tell us</h2></div>
+<div><p>The study tested how well the models distinguished people with and without a later record of each condition. The timing of the first recorded evidence can differ from the onset of symptoms. The study did not test whether using these predictions improves care.</p>
+<p>Volunteers who wore a Fitbit regularly may differ from higher-risk patients or people with gaps in tracking. The results may also change with other devices, other models or a different minimum tracking period for each condition.</p></div></section>
+<div class="wrap paired end">
+<section aria-labelledby="authors"><h2 id="authors">Authors and affiliations</h2><ul class="authors"><li><a href="https://willkewang.github.io/about/">Will Ke Wang</a><small>Columbia University</small></li><li>Rui Yang<small>National University of Singapore</small></li><li>Chao Pang<small>Columbia University</small></li><li><a href="https://www.dbmi.columbia.edu/profile/karthik-natarajan/">Karthik Natarajan</a><small>Columbia University</small></li><li><a href="https://www.duke-nus.edu.sg/perc/faculty/detail/detail/liu-nan">Nan Liu</a><small>National University of Singapore</small></li><li>Daniel McDuff<small>Google</small></li><li><a href="https://doctors.nyp.org/david-j-slotwiner-md-facs-fhrs/newyork-presbyterian-medical-group-queens-fresh-meadows-cardiology">David J. Slotwiner</a><small>NewYork-Presbyterian in Queens</small></li><li><a href="https://wcm-wanglab.github.io/">Fei Wang</a><small>Weill Cornell Medicine</small></li><li><a href="https://www.vagelos.columbia.edu/profile/matthew-mcdermott-phd">Matthew B.A. McDermott</a><small>Columbia University</small></li><li><a href="https://orsonxu.com/">Xuhai Xu</a><small>Columbia University</small></li></ul></section>
+<section class="citation" aria-labelledby="heading-end"><div class="ctop"><h2 id="heading-end">BibTeX</h2><span id="bibtex-code-end-status" role="status"></span><button hidden aria-label="Copy BibTeX" data-copy-bibtex="bibtex-code-end">Copy</button></div><pre id="bibtex-code-end">@InProceedings{pmlr-v297-wang26a,
+  title = {Beyond the Clinic: A Large-Scale Evaluation of Augmenting {EHR} with
+    Wearable Data for Diverse Health Prediction},
+  author = {Wang, Will Ke and Yang, Rui and Pang, Chao and Natarajan, Karthik and
+    Liu, Nan and McDuff, Daniel and Slotwiner, David J. and Wang, Fei and McDermott,
+    Matthew B.A. and Xu, Xuhai},
+  booktitle = {Proceedings of the Fifth Machine Learning for Health Symposium},
+  pages = {295--309},
+  year = {2026},
+  editor = {Argaw, Peniel and Zhang, Haoran and Jabbour, Sarah and Chandak, Payal and
+    Ji, Jerry and Mukherjee, Sumit and Salaudeen, Olawale and Chang, Trenton and
+    Healey, Elizabeth and Gröger, Fabian and Adibi, Amin and Hegselmann, Stefan and
+    Wild, Benjamin and Noori, Ayush},
+  volume = {297},
+  series = {Proceedings of Machine Learning Research},
+  publisher = {PMLR},
+  url = {https://proceedings.mlr.press/v297/wang26a.html}
+}</pre></section>
+</div>
+</main>
+<footer><div class="wrap">From the <a href="https://sea-lab.space/">SEA Lab at Columbia University</a> · <a href="https://sea-lab.space/publication/">All lab publications</a></div></footer>
+</body></html>

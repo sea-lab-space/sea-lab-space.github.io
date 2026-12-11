@@ -1,0 +1,20 @@
+{{- /*
+  The paper's own project website, or "" when it has none.
+  Input: a publication page. Returns a string.
+
+  A project website is set with `url_project:` in the paper's index.md
+  (README, "Add A New Publication"). A paper that has one is sent there from
+  everywhere on this site:
+    * a click on the paper (functions/paper_link.html),
+    * the "Project Website" button on its Publications row (the theme draws it
+      from `url_project`; i18n/en.yaml names it),
+    * links that would open the paper's page here: related papers, direction
+      pages, /llms.txt.
+  Its page here, /publication/<folder>/, forwards to the project website
+  (hooks/head-start/forward-to-project-site.html) and is left out of search
+  (seo/indexable.html). The address keeps working for old links, and the
+  paper keeps its identifier, <that address>#article.
+*/ -}}
+{{- $url := "" -}}
+{{- with .Params.url_project }}{{ $url = trim (string .) " " }}{{ end -}}
+{{- return $url -}}

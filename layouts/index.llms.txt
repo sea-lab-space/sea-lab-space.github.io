@@ -1,0 +1,70 @@
+{{- /*
+  /llms.txt: a plain-text summary of the site for AI assistants that a person
+  points at it (https://llmstxt.org/). It is built from the same data as the
+  pages (data/site_entity.yaml, data/research_directions.yaml, the papers and
+  the member profiles), so it needs no upkeep of its own.
+
+  No search engine or AI company has said it uses this file to rank or cite a
+  site, and Google has said its Search ignores it. It is here because it is
+  cheap and cannot contradict the pages. Do not hand-write facts into it.
+
+  Format: one H1, a quoted summary, a few lines of facts, then H2 sections,
+  each a list of links with a short note.
+*/ -}}
+{{- $e := site.Data.site_entity -}}
+{{- $org := $e.organization -}}
+{{- $pubs := where site.RegularPages "Section" "publication" -}}
+{{- $pi_page := site.GetPage (printf "/authors/%s" $e.pi.author) -}}
+# {{ $org.name }}
+
+> {{ partial "seo/plain.html" $org.description }}
+
+- Full name: {{ index $org.alternate_names 0 }}
+- Part of: {{ $e.parent.name }}
+- Principal investigator: {{ with $pi_page }}{{ .Title }}{{ else }}{{ $e.pi.name }}{{ end }}, {{ $e.pi.job_title }} ({{ $e.pi.url }})
+- Location: {{ $org.address.city }}, {{ $org.address.region }}, {{ $org.address.country }}
+- Fields: {{ delimit $org.fields ", " }}
+- Website: {{ site.BaseURL }}
+{{- range $org.same_as }}
+- Also at: {{ . }}
+{{- end }}
+
+Every paper below links to its page on this site, which gives the abstract, the full author list, the venue, and the link to the published version. A paper with its own project website links to that website instead. Cite the published version.
+
+## Main pages
+
+{{ range slice "/research" "/publication" "/people" "/news" "/joinus" -}}
+{{- with site.GetPage . -}}
+- [{{ .Title }}]({{ .Permalink }}): {{ partial "seo/description.html" . }}
+{{ end -}}
+{{- end }}
+{{- range site.Data.research_directions.directions -}}
+{{- $d := partial "seo/direction.html" .id -}}
+{{- if $d.has_page }}
+## Research direction: {{ $d.title }}
+
+{{ partial "seo/plain.html" $d.description }}
+
+- [{{ $d.title }}]({{ $d.url }}): every paper and lab member in this direction
+{{ $in := where $pubs "Params.directions" "intersect" (slice $d.id) -}}
+{{- $high := where $in "Params.highlight" $d.id -}}
+{{- $ranked := sort (where $high "Params.highlight_rank" "!=" nil) "Params.highlight_rank" "asc" -}}
+{{- range ($ranked | append (complement $ranked $high).ByDate.Reverse) -}}
+- [{{ .Title }}]({{ partial "functions/project_site.html" . | default .Permalink }}): {{ with .Params.publication }}{{ partial "seo/plain.html" . }}, {{ end }}{{ .Date.Format "2006" }}{{ with .Params.doi }}. DOI {{ . }}{{ end }}
+{{ end -}}
+{{- end -}}
+{{- end }}
+## People
+
+{{ range sort (where (where site.Pages "Kind" "term") "Data.Plural" "authors") "Title" -}}
+{{- if and .File (in (.Params.user_groups | default slice) "Researchers") -}}
+- [{{ .Title }}]({{ .Permalink }}): {{ with .Params.role }}{{ partial "seo/plain.html" . }}{{ end }}
+{{ end -}}
+{{- end }}
+{{- with $e.external_pages }}
+## Project sites
+
+{{ range . -}}
+- [{{ .title }}]({{ .url | absURL }})
+{{ end -}}
+{{- end -}}

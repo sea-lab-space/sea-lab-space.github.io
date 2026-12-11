@@ -1,0 +1,64 @@
+{{- /*
+  robots.txt, built by Hugo (`enableRobotsTXT: true`). Site override of the
+  theme's two-line file.
+
+  Policy: everything public on this site may be crawled by anyone. That has
+  been the policy since the site launched (the theme's file had no Disallow),
+  and this file keeps it. The groups below change nothing about what is
+  allowed. They name the crawlers the lab cares about so the policy is
+  explicit, and so that tightening one group later is a one-line edit:
+  to opt out of model training only, put "Disallow: /" under the training
+  group and leave the search groups alone.
+
+  The names were checked against each company's crawler documentation in
+  December 2026. Crawlers not named here fall under "User-agent: *". Two
+  things to know before changing the training group:
+  * Google-Extended is a control name, not a crawler. Besides training, it
+    decides whether Google's Gemini app may use the site to ground its
+    answers. It has no effect on Google Search or AI Overviews.
+  * A shared name for "AI training" is on its way (`__usage_ai-training`, an
+    IETF draft that Anthropic, Google, Microsoft and OpenAI have said they
+    will honor). "User-agent: *" does not cover it, and leaving it out means
+    "no preference", which is today's situation. It is left out on purpose.
+
+  Pages that should stay out of search results are marked "noindex" in their
+  HTML (layouts/partials/seo/indexable.html), not blocked here. A page blocked
+  here cannot be read, so its "noindex" would never be seen.
+*/ -}}
+# robots.txt for {{ site.BaseURL }}
+# Everything public on this site may be crawled. See README.md,
+# "Search and AI discoverability", before changing this file.
+
+# Search engines.
+User-agent: Googlebot
+User-agent: bingbot
+User-agent: Applebot
+User-agent: DuckDuckBot
+Allow: /
+
+# AI search: crawlers that index pages so an assistant can find and cite them.
+User-agent: OAI-SearchBot
+User-agent: Claude-SearchBot
+User-agent: PerplexityBot
+Allow: /
+
+# AI assistants reading a page because a person asked about it.
+User-agent: ChatGPT-User
+User-agent: Claude-User
+User-agent: Perplexity-User
+Allow: /
+
+# Collecting text to train AI models. Google-Extended and Applebot-Extended
+# are control names read by Google and Apple, not separate crawlers.
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: CCBot
+Allow: /
+
+# Everyone else.
+User-agent: *
+Allow: /
+
+Sitemap: {{ "sitemap.xml" | absURL }}

@@ -1,0 +1,132 @@
+{{- /*
+  /research/feed.json: the Research page as data.
+
+  Who reads it: orsonxu.com, Orson's own site. Its build fetches this file and
+  draws its Research section from it, so a paper is added, highlighted or
+  corrected here once and both sites follow. content/research-feed.md is the
+  (empty) page that makes Hugo write the file.
+
+  What it holds, all from data the site already has:
+    - `directions`: the directions on the Research page, in page order
+      (data/research_directions.yaml), each with the ids of its highlight cards
+      in display order (functions/direction_highlights.html, the same cards as
+      the Research page's overview).
+    - `pi_site`: the ids of papers with `pi_site: true` in their front matter,
+      newest first. Orson's site can list them in a group after the
+      directions. That group is switched off there, so today nothing reads
+      this list (README, "Research feed for orsonxu.com").
+    - `papers`: one record for each paper named above, keyed by its folder name.
+
+  Rules for editing this template:
+    - Other sites depend on the field names. Add fields freely. To rename or
+      remove one, raise `version`, in this order, because the two sites
+      deploy separately: first teach the reader to accept the new version as
+      well as the old (orsonxu.github.io,
+      themes/orsonxu/layouts/partials/research-feed.html, which lists the
+      versions it reads) and deploy that; then change this file. A reader
+      that meets a version it does not list stops its build.
+    - Only what the Research page shows. A paper's `directions` lists the
+      directions on the Research page only, not the hidden or
+      publications-only ones.
+    - Nothing that changes from build to build (no dates of the build, no
+      random order). orsonxu.com rebuilds only when this file's content
+      changes.
+*/ -}}
+{{- $research := site.GetPage "/research" -}}
+{{- $pub_list := site.GetPage "/publication" -}}
+{{- $pubs := where site.RegularPages "Section" "publication" -}}
+{{- /* Same set as the Research page: `highlight` implies `selected`. */ -}}
+{{- $selected := where $pubs "Params.selected" true | union (where $pubs "Params.highlight" "!=" nil) -}}
+
+{{- $in_feed := slice -}}
+
+{{- $directions := slice -}}
+{{- /* The ids of the directions on the Research page. */ -}}
+{{- $on_page := slice -}}
+{{- range site.Data.research_directions.directions -}}
+  {{- if and (not .hidden) (ne .research_page false) -}}
+    {{- $on_page = $on_page | append .id -}}
+    {{- $ids := slice -}}
+    {{- range partial "functions/direction_highlights.html" (dict "id" .id "selected" $selected) -}}
+      {{- $ids = $ids | append (path.Base .File.Dir) -}}
+      {{- $in_feed = $in_feed | append . -}}
+    {{- end -}}
+    {{- /* The direction's view on the Research page, or its own page once the
+           site has one (content/research/<id>.md). */ -}}
+    {{- $url := printf "%s?direction=%s" $research.Permalink .id -}}
+    {{- with site.GetPage (printf "/research/%s" .id) }}{{ $url = .Permalink }}{{ end -}}
+    {{- $direction := dict "id" .id "title" .title "short_title" .short_title "description" (.description | markdownify | plainify | htmlUnescape) "url" $url "highlights" $ids -}}
+    {{- with .number }}{{ $direction = merge $direction (dict "number" .) }}{{ end -}}
+    {{- $directions = $directions | append $direction -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $pi_site := slice -}}
+{{- range (where $pubs "Params.pi_site" true).ByDate.Reverse -}}
+  {{- $pi_site = $pi_site | append (path.Base .File.Dir) -}}
+  {{- $in_feed = $in_feed | append . -}}
+{{- end -}}
+
+{{- $papers := dict -}}
+{{- range $in_feed -}}
+  {{- $id := path.Base .File.Dir -}}
+  {{- if not (isset $papers $id) -}}
+    {{- /* `url` is the paper itself, by the same rule as everywhere else on
+           this site (functions/paper_link.html), but never the project
+           website: orsonxu.com uses `url` for its "Paper" button and its
+           structured data. The project website is `project_site`, and it is
+           also in `links` as "Project Website", where orsonxu.com shows it as
+           a button. */ -}}
+    {{- $link := partialCached "functions/paper_link.html" . .RelPermalink -}}
+    {{- $project := partial "functions/project_site.html" . -}}
+    {{- $paper := dict "id" $id "title" .Title "authors" (.Params.authors | default slice) "date" (.Date.Format "2006-01-02") "year" .Date.Year "url" ($link.paper | absURL) "page" .Permalink "directions" (intersect (.Params.directions | default slice) $on_page) -}}
+    {{- with $project }}{{ $paper = merge $paper (dict "project_site" .) }}{{ end -}}
+
+    {{- /* Venue names are markdown in the front matter (usually *italic*). */ -}}
+    {{- with .Params.publication }}{{ $paper = merge $paper (dict "venue" (. | markdownify | plainify | htmlUnescape)) }}{{ end -}}
+    {{- with .Params.publication_short }}{{ $paper = merge $paper (dict "venue_short" (. | markdownify | plainify | htmlUnescape)) }}{{ end -}}
+    {{- with .Params.doi }}{{ $paper = merge $paper (dict "doi" .) }}{{ end -}}
+
+    {{- /* Awards by their display names (data/awards.yaml), as on the cards. */ -}}
+    {{- $awards := slice -}}
+    {{- range .Params.awards -}}
+      {{- with index site.Data.awards.awards (lower .) }}{{ $awards = $awards | append (dict "name" .display "icon" .icon) }}{{ end -}}
+    {{- end -}}
+    {{- with $awards }}{{ $paper = merge $paper (dict "awards" .) }}{{ end -}}
+
+    {{- $links := slice -}}
+    {{- range .Params.links -}}
+      {{- if and .name .url }}{{ $links = $links | append (dict "name" .name "url" (.url | absURL)) }}{{ end -}}
+    {{- end -}}
+    {{- with $project }}{{ $links = $links | append (dict "name" "Project Website" "url" .) }}{{ end -}}
+    {{- with $links }}{{ $paper = merge $paper (dict "links" .) }}{{ end -}}
+
+    {{- /* The card image: the same file the Research card shows (1000px wide,
+           WebP; views/paper_card.html). `sha256` is of the original, so a
+           replaced figure always changes this file. */ -}}
+    {{- with partial "blox-core/functions/get_featured_image.html" . -}}
+      {{- $image := . -}}
+      {{- if ne .MediaType.SubType "svg" -}}
+        {{- $image = .Resize "1000x" -}}
+        {{- if ne $image.MediaType.SubType "gif" }}{{ $image = $image.Process "webp" }}{{ end -}}
+      {{- end -}}
+      {{- $record := dict "url" $image.Permalink "sha256" (.Content | sha256) -}}
+      {{- with $image.Width }}{{ $record = merge $record (dict "width" .) }}{{ end -}}
+      {{- with $image.Height }}{{ $record = merge $record (dict "height" .) }}{{ end -}}
+      {{- $paper = merge $paper (dict "image" $record) -}}
+    {{- end -}}
+
+    {{- $papers = merge $papers (dict $id $paper) -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $feed := dict
+  "version" 1
+  "about" "The SEA Lab's research directions and the papers featured under each, built from the same data as the Research page. orsonxu.com reads this file."
+  "research_page" $research.Permalink
+  "publications_page" $pub_list.Permalink
+  "directions" $directions
+  "pi_site" $pi_site
+  "papers" $papers
+-}}
+{{- $feed | jsonify (dict "indent" "  " "noHTMLEscape" true) -}}

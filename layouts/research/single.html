@@ -1,0 +1,173 @@
+{{- define "main" -}}
+
+{{- /*
+  A research direction's own page, /research/<id>/.
+
+  One page per direction that shows on the Research page. Each is a small file,
+  content/research/<id>.md, holding only `title` and `direction: <id>`. The
+  rest is built here from what the site already has, so nothing on these pages
+  needs editing when a paper or a person is added:
+    * the description, from data/research_directions.yaml;
+    * the highlight cards, the same ones and the same order as the direction's
+      view on the Research page (views/paper_card.html);
+    * every paper filed under the direction, newest year first, in the rows of
+      the Publications page (views/publication_list_item.html);
+    * the lab members who are authors of those papers, linked to their
+      profiles: the PI, then current members, then alumni;
+    * code, dataset and project links those papers carry (seo/resources.html);
+    * the other directions.
+  Text written in the .md file below the front matter shows under the
+  description. Use it for a longer overview of the direction.
+
+  Why the page exists: the Research page shows a direction as an in-page view
+  (?direction=<id>), which search engines read as part of /research/. This page
+  gives the direction an address, title and description of its own.
+  scripts/check_seo.py fails when a visible direction has no page, or when a
+  page's title differs from the direction's title in the data file.
+*/ -}}
+
+{{- $d := partial "seo/direction.html" .Params.direction -}}
+{{- if not $d }}{{ errorf "%s: `direction: %v` is not an id in data/research_directions.yaml" .File.Path .Params.direction }}{{ end -}}
+{{- $id := $d.id -}}
+{{- $research := site.GetPage "/research" -}}
+{{- $pub_list := site.GetPage "/publication" -}}
+{{- $entity := site.Data.site_entity -}}
+
+{{- /* Every paper in the direction, and its highlight cards. */ -}}
+{{- $pubs := (where (where site.RegularPages "Section" "publication") "Params.directions" "intersect" (slice $id)).ByDate.Reverse -}}
+{{- $highlights := where $pubs "Params.highlight" $id -}}
+{{- $ranked := sort (where $highlights "Params.highlight_rank" "!=" nil) "Params.highlight_rank" "asc" -}}
+{{- $unranked := (complement $ranked $highlights).ByDate.Reverse -}}
+
+{{- $years := slice -}}
+{{- range $pubs }}{{ $years = $years | append (.Date.Format "2006") }}{{ end -}}
+{{- $years = uniq $years -}}
+
+{{- /* Lab members among the authors of these papers. */ -}}
+{{- $people := slice -}}
+{{- $seen := slice -}}
+{{- range $pubs -}}
+  {{- range .GetTerms "authors" -}}
+    {{- if and .File (not (in $seen .RelPermalink)) -}}
+      {{- $seen = $seen | append .RelPermalink -}}
+      {{- $people = $people | append . -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- $people = sort $people "Title" -}}
+{{- $pi := slice -}}
+{{- $current := slice -}}
+{{- $alumni := slice -}}
+{{- range $people -}}
+  {{- if eq (path.Base .File.Dir) $entity.pi.author }}{{ $pi = $pi | append . }}
+  {{- else if in (.Params.user_groups | default slice) "Alumni" }}{{ $alumni = $alumni | append . }}
+  {{- else }}{{ $current = $current | append . }}{{ end -}}
+{{- end -}}
+
+{{- /* Code, dataset and project links, each with the paper it comes from. */ -}}
+{{- $resources := slice -}}
+{{- range $pubs -}}
+  {{- $paper := . -}}
+  {{- range partial "seo/resources.html" . -}}
+    {{- if in (slice "code" "dataset" "project") .kind }}{{ $resources = $resources | append (merge . (dict "paper" $paper)) }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $others := slice -}}
+{{- range site.Data.research_directions.directions -}}
+  {{- $o := partial "seo/direction.html" .id -}}
+  {{- if and $o.has_page (ne .id $id) }}{{ $others = $others | append $o }}{{ end -}}
+{{- end -}}
+
+<article class="universal-wrapper pt-3 direction-page">
+
+  <p class="direction-page__crumb">
+    <a href="{{ $research.RelPermalink }}">{{ $research.Title }}</a>
+    {{- with $d.number }} <span aria-hidden="true">›</span> Direction {{ . }}{{ end }}
+  </p>
+  <h1>{{ .Title }}</h1>
+  <p class="direction-page__lead">{{ $d.description | .RenderString }}</p>
+
+  {{ with .Content }}
+  <div class="article-style direction-page__body">{{ . }}</div>
+  {{ end }}
+
+  {{ if $highlights }}
+  <section class="direction-page__section" aria-labelledby="highlights">
+    <h2 id="highlights">Highlighted papers</h2>
+    <ul class="paper-grid">
+      {{- range $ranked }}{{ partialCached "views/paper_card.html" (dict "item" .) .RelPermalink }}{{ end }}
+      {{- range $unranked }}{{ partialCached "views/paper_card.html" (dict "item" .) .RelPermalink }}{{ end }}
+    </ul>
+  </section>
+  {{ end }}
+
+  <section class="direction-page__section" aria-labelledby="papers">
+    <h2 id="papers">All papers in this direction</h2>
+    {{- $n := len $pubs }}
+    <p class="direction-page__note">
+      {{ $n }} {{ cond (eq $n 1) "paper" "papers" }}, newest first.
+      <a href="{{ $pub_list.RelPermalink }}?direction={{ $id }}">Search and filter them on the Publications page →</a>
+    </p>
+    <div class="pub-years">
+      {{- range $year := $years }}
+      {{- $items := slice -}}
+      {{- range $pubs }}{{ if eq (.Date.Format "2006") $year }}{{ $items = $items | append . }}{{ end }}{{ end -}}
+      {{- $count := len $items }}
+      <section class="pub-year">
+        <h3 class="pub-year__heading" id="year-{{ $year }}">
+          <span class="pub-year__label">{{ $year }}</span>
+          <span class="pub-year__count">{{ $count }} {{ cond (eq $count 1) "paper" "papers" }}</span>
+        </h3>
+        {{- range $index, $item := $items }}
+        {{ partial "views/publication_list_item.html" (dict "page" $ "item" $item "index" $index) }}
+        {{- end }}
+      </section>
+      {{- end }}
+    </div>
+  </section>
+
+  {{ if $people }}
+  <section class="direction-page__section" aria-labelledby="people">
+    <h2 id="people">Lab members who publish in this direction</h2>
+    <ul class="direction-page__people">
+      {{- range $pi }}
+      <li><a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ with .Params.role }}<span class="direction-page__role">{{ . | markdownify }}</span>{{ end }}</li>
+      {{- end }}
+      {{- range $current }}
+      <li><a href="{{ .RelPermalink }}">{{ .Title }}</a>{{ with .Params.role }}<span class="direction-page__role">{{ . | markdownify }}</span>{{ end }}</li>
+      {{- end }}
+      {{- range $alumni }}
+      <li><a href="{{ .RelPermalink }}">{{ .Title }}</a><span class="direction-page__role">Alumni{{ with .Params.role }}, {{ . | markdownify }}{{ end }}</span></li>
+      {{- end }}
+    </ul>
+  </section>
+  {{ end }}
+
+  {{ with $resources }}
+  <section class="direction-page__section" aria-labelledby="resources">
+    <h2 id="resources">Code, datasets, and project sites</h2>
+    <ul class="direction-page__resources">
+      {{- range . }}
+      <li>
+        <a href="{{ .url }}" target="_blank" rel="noopener" aria-describedby="new-tab-hint">{{ .url }}</a>
+        <span class="direction-page__role">{{ .name }} for <a href="{{ partial "functions/project_site.html" .paper | default .paper.RelPermalink }}">{{ .paper.Title }}</a></span>
+      </li>
+      {{- end }}
+    </ul>
+  </section>
+  {{ end }}
+
+  {{ with $others }}
+  <nav class="direction-page__section" aria-labelledby="other-directions">
+    <h2 id="other-directions">Other research directions</h2>
+    <ul class="direction-page__others">
+      {{- range . }}
+      <li><a href="{{ .url | relURL }}">{{ with .number }}{{ . }} · {{ end }}{{ .title }}</a></li>
+      {{- end }}
+    </ul>
+  </nav>
+  {{ end }}
+
+</article>
+{{- end -}}

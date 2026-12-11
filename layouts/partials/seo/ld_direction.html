@@ -1,0 +1,23 @@
+{{- /*
+  A research direction as a structured data DefinedTerm.
+  Input: (dict "id" <direction id> "full" <bool>). Returns a dict, or an empty
+  dict for an unknown id.
+  The short form (id, name, link) tags a paper with its directions. The full
+  form adds the description and is printed on the Research page and on the
+  direction's own page. A direction without a page of its own (Interaction
+  Techniques, Beyond Health) is a name only.
+*/ -}}
+{{- $d := partial "seo/direction.html" .id -}}
+{{- $node := dict -}}
+{{- if $d -}}
+  {{- $ids := partialCached "seo/ld_ids.html" . -}}
+  {{- $node = dict "@type" "DefinedTerm" "name" $d.title -}}
+  {{- if $d.has_page -}}
+    {{- $node = merge $node (dict "@id" (print $d.url "#topic") "url" $d.url "inDefinedTermSet" $ids.directions) -}}
+  {{- end -}}
+  {{- if .full -}}
+    {{- with $d.description }}{{ $node = merge $node (dict "description" (partial "seo/plain.html" .)) }}{{ end -}}
+    {{- if ne $d.short_title $d.title }}{{ $node = merge $node (dict "alternateName" $d.short_title) }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $node -}}

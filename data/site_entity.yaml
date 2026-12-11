@@ -1,0 +1,95 @@
+# Who the lab is, for search engines and AI assistants.
+#
+# This one file feeds the machine-readable description of the lab on every
+# page: the structured data (JSON-LD) in each page's <head>, the homepage's
+# search title and description, and /llms.txt. Templates read it from
+# layouts/partials/seo/ and layouts/partials/jsonld/. See "Search and AI
+# discoverability" in README.md.
+#
+# Rules for editing:
+# - State only facts that the site itself shows or that an official record
+#   confirms. Nothing here is a marketing claim.
+# - `same_as` lists pages that are about the very same thing (the lab's own
+#   accounts). A page about a different thing, such as the PI's homepage or
+#   Columbia's site, is a relationship (`pi`, `parent`), not a `same_as`.
+# - The `id` values are permanent names other sites point to. Do not change
+#   them. The PI's id is defined by https://orsonxu.com and is repeated here so
+#   both sites name the same person.
+
+organization:
+  # Permanent identifier of the lab. It becomes https://sea-lab.space/#organization.
+  id: "#organization"
+  # Schema.org type. ResearchOrganization is a kind of Organization.
+  type: ResearchOrganization
+  name: SEA Lab
+  alternate_names:
+    - Sense, Empower, Augment Lab
+    - SEA Lab at Columbia University
+  # One or two sentences. This is the homepage mission statement, so the page
+  # and its description say the same thing. Change both together.
+  description: >-
+    The SEA Lab (Sense, Empower, Augment) at Columbia University, led by
+    Dr. Xuhai "Orson" Xu, designs and builds human-centered and AI-powered
+    methods that help people live healthier lives and empower health experts to
+    make better decisions.
+  # Shown in the browser tab and as the headline in search results for the
+  # homepage only. Other pages use "<Page title> | SEA Lab".
+  home_title: "SEA Lab at Columbia University: Human-Centered AI for Health"
+  # Broad fields the lab works in. The five research directions in
+  # data/research_directions.yaml are added to this list automatically.
+  fields:
+    - Human-Computer Interaction
+    - Artificial Intelligence for Health
+    - Ubiquitous Computing
+    - Digital Health
+  same_as:
+    - https://github.com/sea-lab-space
+  address:
+    street: 622 W 168th St PH20
+    city: New York
+    region: NY
+    postcode: "10032"
+    country: US
+
+# The institution the lab belongs to, innermost first.
+parent:
+  name: Department of Biomedical Informatics, Columbia University
+  url: https://www.dbmi.columbia.edu/
+  parent:
+    name: Columbia University
+    url: https://www.columbia.edu/
+
+# The principal investigator. `author` is the folder in content/authors/.
+# `id` is the identifier his own site uses for him.
+pi:
+  author: xuhai-xu
+  id: https://orsonxu.com/#person
+  name: Xuhai Xu
+  alternate_names:
+    - Orson Xu
+    - Xuhai Orson Xu
+    - Xuhai "Orson" Xu
+  url: https://orsonxu.com/
+  job_title: Assistant Professor
+  role_in_lab: Principal Investigator
+  # Also name him as the lab's founder in the structured data.
+  founder: true
+
+# Project pages built outside Hugo, served by separate repositories or
+# included as standalone sites under static/.
+# They are added to sitemap.xml so search engines find them.
+external_pages:
+  - url: /MIND/
+    title: MIND project site
+  - url: /mindfulagents/
+    title: MindfulAgents project site
+  - url: /Watchguardian/
+    title: WatchGuardian project site
+  - url: /More-Than-Decision-Support/
+    title: More Than Decision Support project site
+  - url: /time2stop/
+    title: Time2Stop project site
+  - url: /beyond-the-clinic/
+    title: Beyond the Clinic project site
+  - url: /deco/
+    title: Deco project site

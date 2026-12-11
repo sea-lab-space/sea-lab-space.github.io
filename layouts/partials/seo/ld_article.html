@@ -1,0 +1,72 @@
+{{- /*
+  A paper as a structured data ScholarlyArticle.
+  Input: (dict "page" <publication page> "full" <bool>). Returns a dict.
+
+  The short form (id, title, link, year) is for lists of papers. The full form
+  is printed on the paper's own page and is built entirely from its front
+  matter, so it always matches what the page shows:
+    title            -> headline, name
+    authors          -> author, every author in paper order (ld_person.html)
+    date             -> datePublished (the year alone when the date is the
+                        1 January placeholder the import uses for "year only")
+    publication      -> isPartOf (the journal or proceedings)
+    doi, links       -> identifier, sameAs (the DOI and other official copies)
+    abstract         -> abstract
+    directions       -> about (the lab's research directions)
+    awards           -> award
+    featured image   -> image
+    links named Code / Dataset -> mentions (ld_resources.html)
+*/ -}}
+{{- $p := .page -}}
+{{- /* The identifier is always the address here, also for a paper whose page
+       forwards to its project website; `url` is then the project website. */ -}}
+{{- $node := dict "@type" "ScholarlyArticle" "@id" (print $p.Permalink "#article") "name" $p.Title "url" (partial "functions/project_site.html" $p | default $p.Permalink) -}}
+{{- $year_only := eq ($p.Date.Format "01-02") "01-01" -}}
+{{- if not $p.Date.IsZero -}}
+  {{- $node = merge $node (dict "datePublished" (cond $year_only ($p.Date.Format "2006") ($p.Date.Format "2006-01-02"))) -}}
+{{- end -}}
+{{- if .full -}}
+  {{- $node = merge $node (dict "headline" $p.Title "mainEntityOfPage" $p.Permalink "inLanguage" "en") -}}
+
+  {{- $authors := slice -}}
+  {{- range $p.Params.authors }}{{ $authors = $authors | append (partial "seo/ld_person.html" .) }}{{ end -}}
+  {{- with $authors }}{{ $node = merge $node (dict "author" .) }}{{ end -}}
+
+  {{- with $p.Params.publication -}}
+    {{- $venue := partial "seo/plain.html" . -}}
+    {{- $kind := "CreativeWork" -}}
+    {{- if in ($p.Params.publication_types | default slice) "article-journal" }}{{ $kind = "Periodical" }}{{ end -}}
+    {{- $node = merge $node (dict "isPartOf" (dict "@type" $kind "name" $venue)) -}}
+  {{- end -}}
+
+  {{- $same := slice -}}
+  {{- with $p.Params.doi -}}
+    {{- $node = merge $node (dict "identifier" (dict "@type" "PropertyValue" "propertyID" "DOI" "value" .)) -}}
+    {{- $same = $same | append (printf "https://doi.org/%s" .) -}}
+  {{- end -}}
+  {{- range $p.Params.links -}}
+    {{- if and .url (in (slice "URL" "arXiv" "Preprint" "PDF") .name) (strings.HasPrefix .url "http") }}{{ $same = $same | append .url }}{{ end -}}
+  {{- end -}}
+  {{- with $same }}{{ $node = merge $node (dict "sameAs" (uniq .)) }}{{ end -}}
+
+  {{- with $p.Params.abstract }}{{ $node = merge $node (dict "abstract" (partial "seo/plain.html" .)) }}{{ end -}}
+
+  {{- $about := slice -}}
+  {{- range $p.Params.directions -}}
+    {{- $d := partial "seo/direction.html" . -}}
+    {{- if and $d (not $d.hidden) }}{{ $about = $about | append (partial "seo/ld_direction.html" (dict "id" . "full" false)) }}{{ end -}}
+  {{- end -}}
+  {{- with $about }}{{ $node = merge $node (dict "about" .) }}{{ end -}}
+
+  {{- $awards := slice -}}
+  {{- range $p.Params.awards -}}
+    {{- $key := lower (string .) -}}
+    {{- with index site.Data.awards.awards $key }}{{ $awards = $awards | append .display }}{{ end -}}
+  {{- end -}}
+  {{- with $awards }}{{ $node = merge $node (dict "award" .) }}{{ end -}}
+
+  {{- with partial "blox-core/functions/get_featured_image.html" $p }}{{ $node = merge $node (dict "image" .Permalink) }}{{ end -}}
+
+  {{- with partial "seo/ld_resources.html" $p }}{{ $node = merge $node (dict "mentions" .) }}{{ end -}}
+{{- end -}}
+{{- return $node -}}

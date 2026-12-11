@@ -18,7 +18,7 @@ authors:
 - Eve A Riskin
 - Jennifer Mankoff
 - Anind K Dey
-date: '2022-01-01'
+date: '2022-12-01'
 publishDate: '2024-09-29T06:40:21.780552Z'
 publication_types:
 - paper-conference
@@ -43,9 +43,13 @@ abstract: Recent research has demonstrated the capability of behavior signals ca
   algorithms.
 links:
 - name: URL
-  url: https://the-globem.github.io/
+  url: https://proceedings.neurips.cc/paper_files/paper/2022/hash/9c7e8a0821dfcb58a9a83cbd37cc8131-Abstract-Datasets_and_Benchmarks.html
+- name: Dataset
+  url: https://physionet.org/content/globem/
+url_project: https://the-globem.github.io/
 directions:
   - human-centered-evaluation
   - human-centered-health-foundation-models
 selected: true
+pi_site: true
 ---

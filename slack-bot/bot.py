@@ -3,10 +3,11 @@
 
 It holds no state and never touches the site itself. It keeps one connection
 open to Slack (Socket Mode, so the server needs no public address), shows the
-"Add a publication" form, and starts one of two GitHub Actions workflows in
-the website repository:
+"Add a publication" and "Add Lab News" forms, and starts one of three GitHub
+Actions workflows in the website repository:
 
     slack-add-publication.yml       a member sent a paper
+    slack-add-news.yml              a member sent a Lab News item
     slack-publication-decision.yml  an admin pressed Approve or Decline
 
 Those workflows do the work and post the results (slack-bot/notify.py).
@@ -15,6 +16,7 @@ Setup, settings and the whole flow: slack-bot/README.md.
 Run it with:  python bot.py     (settings come from .env in this folder)
 """
 
+import calendar
 import json
 import logging
 import os
@@ -28,9 +30,14 @@ from pathlib import Path
 import yaml
 
 ADD_WORKFLOW = "slack-add-publication.yml"
+NEWS_WORKFLOW = "slack-add-news.yml"
 DECISION_WORKFLOW = "slack-publication-decision.yml"
+# The Lab News types the site knows, in the order of its own list
+# (layouts/partials/blocks/news.html).
+NEWS_TYPES = ("paper", "award", "grant", "people", "teaching", "service", "talk", "press")
 DOI = re.compile(r"\b10\.\d{4,9}/\S+")
 ARXIV = re.compile(r"arxiv(\.org/(abs|pdf)/|:)\s*\d{4}\.\d{4,5}", re.I)
+WEB_ADDRESS = re.compile(r"https?://[^\s\"'<>]+")
 REQUIRED = ("SLACK_BOT_TOKEN", "SLACK_APP_TOKEN", "GITHUB_TOKEN", "ADMIN_SLACK_IDS")
 FIVE_MINUTES = 5 * 60
 
@@ -83,10 +90,11 @@ def on_command(ack, body, client, respond):
 
 
 def on_mention(event, client):
-    """"@bot ..." in a channel: reply in the thread with a button that opens
-    the form. Slack only lets a form open from a button or a slash command."""
+    """"@bot ..." in a channel: reply in the thread with a button for each
+    form. Slack only lets a form open from a button or a slash command."""
     thread = event.get("thread_ts") or event["ts"]
-    text = "Have a new paper for the lab website? Press the button and paste its BibTeX or DOI."
+    where = json.dumps({"reply_channel": event["channel"], "reply_ts": thread})
+    text = "Something new for the lab website? Add a paper from its BibTeX or DOI, or write a Lab News item."
     client.chat_postMessage(
         channel=event["channel"],
         thread_ts=thread,
@@ -101,8 +109,14 @@ def on_mention(event, client):
                         "action_id": "publication_open",
                         "style": "primary",
                         "text": {"type": "plain_text", "text": "Add a publication"},
-                        "value": json.dumps({"reply_channel": event["channel"], "reply_ts": thread}),
-                    }
+                        "value": where,
+                    },
+                    {
+                        "type": "button",
+                        "action_id": "news_open",
+                        "text": {"type": "plain_text", "text": "Add Lab News"},
+                        "value": where,
+                    },
                 ],
             },
         ],
@@ -123,6 +137,9 @@ def on_submit(ack, body, view, client):
     entry = (values["entry"]["value"].get("value") or "").strip()
     directions = [o["value"] for o in values["directions"]["value"].get("selected_options") or []]
     abstract = (values["abstract"]["value"].get("value") or "").strip()
+    # Optional. A form opened before the bot learned these boxes has no such blocks.
+    month = (((values.get("month") or {}).get("value") or {}).get("selected_option") or {}).get("value") or ""
+    project_site = (((values.get("project_site") or {}).get("value") or {}).get("value") or "").strip()
     where = parse(view.get("private_metadata"))
     user = body["user"]["id"]
 
@@ -132,6 +149,12 @@ def on_submit(ack, body, view, client):
         ack(
             response_action="errors",
             errors={"entry": "Paste a BibTeX entry (it starts with @), a DOI such as 10.1145/3613904.3642000, or an arXiv link."},
+        )
+        return
+    if project_site and not WEB_ADDRESS.fullmatch(project_site):
+        ack(
+            response_action="errors",
+            errors={"project_site": "Paste the website's full address, starting with https://, such as https://sea-lab.space/MIND/."},
         )
         return
 
@@ -148,6 +171,12 @@ def on_submit(ack, body, view, client):
     }
     if abstract:
         inputs["abstract"] = abstract
+    # Sent only when filled in, so a request without one still works with a
+    # copy of the workflow that does not know this input yet.
+    if month:
+        inputs["month"] = month
+    if project_site:
+        inputs["project_site"] = project_site
     problem = start_workflow(ADD_WORKFLOW, inputs)
     if problem:
         ack(response_action="errors", errors={"entry": problem})
@@ -163,6 +192,70 @@ def on_submit(ack, body, view, client):
     client.chat_postMessage(**message)
 
 
+def on_news_command(ack, body, client, respond):
+    """/add-news: open the Lab News form. Updates go to the person as a direct message."""
+    ack()
+    problem = open_news_form(client, body["trigger_id"], {"reply_channel": body["user_id"]})
+    if problem:
+        respond(text=problem, response_type="ephemeral")
+
+
+def on_news_open(ack, body, action, client, respond):
+    """The "Add Lab News" button from on_mention."""
+    ack()
+    problem = open_news_form(client, body["trigger_id"], parse(action.get("value")))
+    if problem:
+        respond(text=problem, response_type="ephemeral", replace_original=False)
+
+
+def on_news_submit(ack, body, view, client):
+    """A member pressed "Send for approval" on the Lab News form."""
+    values = view["state"]["values"]
+    # One line in data/news.yaml, so line breaks become spaces.
+    text = " ".join((values["text"]["value"].get("value") or "").split())
+    link = (values["link"]["value"].get("value") or "").strip()
+    where = parse(view.get("private_metadata"))
+    user = body["user"]["id"]
+
+    if not text:
+        ack(response_action="errors", errors={"text": "Write the news item here."})
+        return
+    if link and not WEB_ADDRESS.fullmatch(link):
+        ack(
+            response_action="errors",
+            errors={"link": "Paste the page's full address, starting with https://, or leave this empty."},
+        )
+        return
+
+    inputs = {
+        "date": values["date"]["value"]["selected_date"],
+        "type": values["type"]["value"]["selected_option"]["value"],
+        "text": text,
+        "context": json.dumps(
+            {
+                "requester": user,
+                "reply_channel": where.get("reply_channel") or user,
+                "reply_ts": where.get("reply_ts") or "",
+            }
+        ),
+    }
+    if link:
+        inputs["link"] = link
+    problem = start_workflow(NEWS_WORKFLOW, inputs)
+    if problem:
+        ack(response_action="errors", errors={"text": problem})
+        return
+
+    ack()  # An empty answer closes the form.
+    message = {
+        "channel": where.get("reply_channel") or user,
+        "text": f"Got it, <@{user}>. I am preparing the news item and will ask the website admins to approve it. That takes about a minute.",
+    }
+    if where.get("reply_ts"):
+        message["thread_ts"] = where["reply_ts"]
+    client.chat_postMessage(**message)
+
+
 def on_decision(ack, body, action, respond):
     """Someone pressed Approve or Decline on a request card."""
     ack()
@@ -170,14 +263,14 @@ def on_decision(ack, body, action, respond):
     if user not in admins():
         who = ", ".join(f"<@{a}>" for a in admins()) or "nobody yet (ADMIN_SLACK_IDS is empty)"
         respond(
-            text=f"Only website admins can approve or decline a publication. The admins are {who}.",
+            text=f"Only website admins can approve or decline a request. The admins are {who}.",
             response_type="ephemeral",
             replace_original=False,
         )
         return
 
     request = parse(action.get("value"))
-    approve = action["action_id"] == "publication_approve"
+    approve = action["action_id"].endswith("_approve")
     container = body.get("container") or {}
     problem = start_workflow(
         DECISION_WORKFLOW,
@@ -289,6 +382,40 @@ def form(directions, where):
                 "hint": {"type": "plain_text", "text": "Only needed when you sent a DOI, or BibTeX without an abstract."},
                 "element": {"type": "plain_text_input", "action_id": "value", "multiline": True, "max_length": 3000},
             },
+            {
+                "type": "input",
+                "block_id": "month",
+                "optional": True,
+                "label": {"type": "plain_text", "text": "Month"},
+                "hint": {
+                    "type": "plain_text",
+                    "text": "Only needed when the BibTeX has no month. Papers are listed newest first, and one without a month counts as January.",
+                },
+                "element": {
+                    "type": "static_select",
+                    "action_id": "value",
+                    "placeholder": {"type": "plain_text", "text": "The month it was published"},
+                    "options": [
+                        {"text": {"type": "plain_text", "text": calendar.month_name[m]}, "value": str(m)}
+                        for m in range(1, 13)
+                    ],
+                },
+            },
+            {
+                "type": "input",
+                "block_id": "project_site",
+                "optional": True,
+                "label": {"type": "plain_text", "text": "Project website"},
+                "hint": {
+                    "type": "plain_text",
+                    "text": "Only if the paper has its own website, such as https://sea-lab.space/MIND/. A click on the paper on the lab website then opens it.",
+                },
+                "element": {
+                    "type": "url_text_input",
+                    "action_id": "value",
+                    "placeholder": {"type": "plain_text", "text": "https://"},
+                },
+            },
         ],
     }
 
@@ -310,6 +437,86 @@ def load_directions():
         raise ValueError(f"No directions in {url}")
     _directions.update(at=time.time(), list=found)
     return found
+
+
+# ---------------------------------------------------- the Lab News form
+
+def open_news_form(client, trigger_id, where):
+    """Open the form. Returns None, or a sentence saying why it did not open."""
+    try:
+        client.views_open(trigger_id=trigger_id, view=news_form(where))
+    except Exception as error:
+        log.exception("Could not open the Lab News form")
+        return f"I could not open the form ({error}). Try again."
+    return None
+
+
+def news_form(where):
+    return {
+        "type": "modal",
+        "callback_id": "news_submit",
+        "private_metadata": json.dumps(where or {}),
+        "title": {"type": "plain_text", "text": "Add Lab News"},
+        "submit": {"type": "plain_text", "text": "Send for approval"},
+        "close": {"type": "plain_text", "text": "Cancel"},
+        "blocks": [
+            {
+                "type": "section",
+                "text": {
+                    "type": "mrkdwn",
+                    "text": "A website admin approves the item before it goes on the site. An example:\n"
+                    "```Excited to share that our paper [MIND](/publication/zou-mind-2026/) is accepted at "
+                    "*ACM CHI 2026*! Congratulations [Ruishi](/author/ruishi-zou/)!```",
+                },
+            },
+            {
+                "type": "input",
+                "block_id": "text",
+                "label": {"type": "plain_text", "text": "Text"},
+                "hint": {
+                    "type": "plain_text",
+                    "text": "One or two sentences, in Markdown. Link a person or a paper by the end of their address on the lab website, and other pages by their full address.",
+                },
+                "element": {"type": "plain_text_input", "action_id": "value", "multiline": True, "max_length": 1000},
+            },
+            {
+                "type": "input",
+                "block_id": "type",
+                "label": {"type": "plain_text", "text": "Type"},
+                "hint": {"type": "plain_text", "text": "Picks the small icon next to the item."},
+                "element": {
+                    "type": "static_select",
+                    "action_id": "value",
+                    "placeholder": {"type": "plain_text", "text": "Choose one"},
+                    "options": [
+                        {"text": {"type": "plain_text", "text": t.capitalize()}, "value": t} for t in NEWS_TYPES
+                    ],
+                },
+            },
+            {
+                "type": "input",
+                "block_id": "date",
+                "label": {"type": "plain_text", "text": "Date"},
+                "hint": {"type": "plain_text", "text": "When it happened. The site shows only the month and year."},
+                "element": {"type": "datepicker", "action_id": "value", "initial_date": time.strftime("%Y-%m-%d")},
+            },
+            {
+                "type": "input",
+                "block_id": "link",
+                "optional": True,
+                "label": {"type": "plain_text", "text": "More link"},
+                "hint": {
+                    "type": "plain_text",
+                    "text": "Rarely needed, because links belong in the text. This one shows as a separate \"More\" link after the item.",
+                },
+                "element": {
+                    "type": "url_text_input",
+                    "action_id": "value",
+                    "placeholder": {"type": "plain_text", "text": "https://"},
+                },
+            },
+        ],
+    }
 
 
 # ----------------------------------------------------------------- GitHub
@@ -357,6 +564,12 @@ def build_app(**options):
     app.action("publication_approve")(on_decision)
     app.action("publication_decline")(on_decision)
     app.action("publication_view")(on_view_changes)
+    app.command("/add-news")(on_news_command)
+    app.action("news_open")(on_news_open)
+    app.view("news_submit")(on_news_submit)
+    app.action("news_approve")(on_decision)
+    app.action("news_decline")(on_decision)
+    app.action("news_view")(on_view_changes)
     return app
 
 

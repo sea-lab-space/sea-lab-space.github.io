@@ -4,7 +4,7 @@
 # address to fill in.
 display_information:
   name: SEA Lab Website
-  description: Add a publication to sea-lab.space
+  description: Add a publication or Lab News to sea-lab.space
 features:
   app_home:
     home_tab_enabled: false
@@ -16,6 +16,9 @@ features:
   slash_commands:
     - command: /add-paper
       description: Add a publication to the lab website
+      should_escape: false
+    - command: /add-news
+      description: Add a Lab News item to the lab website
       should_escape: false
 oauth_config:
   scopes:

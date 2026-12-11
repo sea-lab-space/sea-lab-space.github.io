@@ -8,7 +8,7 @@ authors:
 - Viswam Nathan
 - Tousif Ahmed
 - Md Mahbubur Rahman
-- Daniel McCaffrey
+- Dan McCaffrey
 - Jilong Kuang
 - Jun Alex Gao
 date: '2021-03-01'

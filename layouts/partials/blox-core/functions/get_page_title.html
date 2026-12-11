@@ -1,0 +1,20 @@
+{{- /*
+  The page title for the browser tab, search results and shared links.
+  Input: a page. Returns a string.
+
+  Site override of `get_page_title.html` from the theme's blox-core module
+  (v0.3.1). One addition: the homepage uses `organization.home_title` from
+  data/site_entity.yaml, because "SEA Lab" alone does not say which SEA Lab
+  this is. Everything else is the theme's rule:
+  * `seo.title` in a page's front matter wins ("{brand}" becomes the site title),
+  * otherwise "<Page title> | SEA Lab".
+*/ -}}
+{{ $title := "" }}
+{{ with .Params.seo.title }}
+  {{ $title = replace . "{brand}" site.Title }}
+{{ else }}
+  {{ $title = .Title | default site.Title }}
+  {{ if ne $title site.Title }}{{ $title = printf "%s | %s" $title site.Title }}{{ end }}
+  {{ if .IsHome }}{{ with site.Data.site_entity.organization.home_title }}{{ $title = . }}{{ end }}{{ end }}
+{{ end }}
+{{ return $title }}
