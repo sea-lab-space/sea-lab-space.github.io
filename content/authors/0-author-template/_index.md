@@ -17,7 +17,11 @@ authors:
 superuser: false
 
 # Role/position, shown under your name on the People page.
-# Free text, for example: Research Intern, PhD Student, Postdoc Researcher.
+# Pick one from data/roles.yaml and copy it exactly. Don't make up a new one:
+# the site check fails if the role isn't on that list.
+#   Principal Investigator, Associate Research Scientist, Postdoc Researcher,
+#   PhD Student, PhD Collaborator, PhD Research Intern, Master's Student,
+#   Undergraduate Research Intern, Research Intern
 role: 
 
 # Where an alum is now (Alumni only). Rendered as "Now at <value>" on the People page.

@@ -21,6 +21,9 @@ Checks:
      co-author written two ways gets two author pages, each with only part of
      their papers (e.g. "Hae W. Park" and "Hae Won Park"). If a paper uses an
      Alias from the sheet, the check asks for the sheet's Full Name instead.
+  5. Every profile's `role` is one of the roles in data/roles.yaml, spelled
+     exactly the same, so the same role is not written three ways. An empty
+     role is allowed (nothing is shown).
 
 Run from the repo root:  python scripts/check_author_links.py
 """
@@ -35,6 +38,7 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 AUTHORS = ROOT / "content" / "authors"
 PUBS = ROOT / "content" / "publication"
+ROLES = ROOT / "data" / "roles.yaml"
 SHEET = ROOT / "processing" / "Lab Collaboration Track Record - Person-Pub.csv"
 SKIP = {"0-author-template"}
 
@@ -69,7 +73,10 @@ def flip(name):
 def main():
     errors = []
 
-    # 1 and 2: profiles
+    roles = yaml.safe_load(ROLES.read_text(encoding="utf-8")) or []
+    roles = [str(r) for r in roles]
+
+    # 1, 2 and 5: profiles
     folders = {}
     claimed = {}
     for d in sorted(p for p in AUTHORS.iterdir() if p.is_dir()):
@@ -88,6 +95,13 @@ def main():
             errors.append(
                 f"{where}: 'slug' must be '{d.name}' (the folder name), "
                 f"found {fm.get('slug')!r}."
+            )
+
+        role = fm.get("role")
+        if role and str(role).strip() not in roles:
+            errors.append(
+                f"{where}: role {role!r} is not in data/roles.yaml. Use one "
+                f"of: {', '.join(roles)}. (A new role goes in that file.)"
             )
 
         addresses = [f"/author/{fm.get('slug') or d.name}/"]
@@ -156,7 +170,8 @@ def main():
             "\nRule: a member's folder name, their profile 'slug', and the "
             "author string on every paper must all be the same name, and a "
             "co-author must be written as the name sheet's Full Name "
-            "(processing/Lab Collaboration Track Record - Person-Pub.csv). "
+            "(processing/Lab Collaboration Track Record - Person-Pub.csv), "
+            "and a role must come from data/roles.yaml. "
             "See 'Add A New Lab Member' in README.md."
         )
         return 1
