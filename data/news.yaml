@@ -39,6 +39,9 @@
 # - `link` is for one extra external page, such as an award announcement. Leave
 #   it out when there is none.
 
+- date: "2026-12-11"
+  type: press
+  text: "Testing news."
 - date: "2026-11"
   type: people
   text: "Proud of our lab member [Blue](/author/georgianna-lin/) for co-founding [nuri](https://nurihealth.ai/), a new startup using data and AI for women's health! We're excited to see her bring great work out into the world."
