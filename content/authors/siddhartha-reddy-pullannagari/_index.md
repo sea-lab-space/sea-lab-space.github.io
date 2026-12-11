@@ -23,7 +23,7 @@ superuser: false
 ## Research Intern
 ## PhD Student
 ## Postdoc Researcher
-role: Master's Researcher
+role: Master's Student
 
 # Where an alum is now (Alumni only). Rendered as "Now at <value>" on the People page.
 # now_at: 'Tencent'

@@ -16,7 +16,7 @@ authors:
   - sahiti-dharmavaram
 
 # Role/position
-role: Master's Research Intern
+role: Master's Student
 
 # Organizations/Affiliations
 organizations:
