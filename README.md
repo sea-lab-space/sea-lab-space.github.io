@@ -161,7 +161,8 @@ Every publication belongs to one or more research directions. The [Research Page
 
 ## <a name="add-news"></a> Add Lab News
 - Lab News lives in `data/news.yaml`. The homepage shows the ten newest items, and the [News page](https://sea-lab.space/news/) shows all of them, grouped by year.
-- Copy an existing entry to the top of the list, below the header comment, and fill in its fields:
+- The quickest way to add an item is from Slack. Type `/add-news`, or mention `@SEA Lab Website` in a channel it has been invited to and press **Add Lab News**. Fill in the text, type, and date, and press **Send for approval**. A website admin approves it from a card in Slack, and the bot tells you the result. An approved item is on the site about five minutes later. The text follows the rules below. A paper has to be on the site before an item can link to it. Changing or removing an item is done by hand. Setup and upkeep of the bot are in [slack-bot/README.md](slack-bot/README.md).
+- To add an item by hand, copy an existing entry to the top of the list, below the header comment, and fill in its fields:
   ```yaml
   - date: "2026-11"   # quoted string, "YYYY-MM" or "YYYY-MM-DD"
     type: award       # paper | award | grant | people | teaching | service | talk | press
@@ -211,8 +212,8 @@ How search engines and AI assistants (Google, Bing, ChatGPT, Claude, Perplexity,
 - **Check author links** (`.github/workflows/check-author-links.yml`) runs on a pull request that changes `content/authors/`, `content/publication/`, `data/research_directions.yaml`, `sea-lab-publication.bib`, `processing/`, or the two check scripts. It runs the two check scripts but does not build the site.
 - **Build and check the site** (`.github/workflows/check-site.yml`) runs on every pull request. It runs the two check scripts, builds the site with the same Hugo version as the deploy, and runs `scripts/check_seo.py` on the built pages (see [Search and AI Discoverability](#seo)). It publishes nothing. The deploy itself does not run `check_seo.py`.
 - **Import Publications From Bibtex** (`.github/workflows/import-publications.yml`) runs when `sea-lab-publication.bib` changes on `main`, or by hand from the Actions tab. It opens a pull request with folders for the new entries.
-- **Slack bot - propose a publication** (`.github/workflows/slack-add-publication.yml`) and **Slack bot - approve or decline a publication** (`.github/workflows/slack-publication-decision.yml`) are started by the lab's Slack bot (see [From Slack](#add-pub-slack)). The first opens a pull request for a new paper. The second merges it when a website admin approves in Slack, and then starts the deploy itself.
-- Only the two Slack bot workflows need settings: the secret `SLACK_BOT_TOKEN` and the variable `SLACK_ADMIN_CHANNEL` (see [slack-bot/README.md](slack-bot/README.md)). In the repository settings, Pages must stay set to deploy from GitHub Actions, and Actions must stay allowed to create pull requests.
+- **Slack bot - propose a publication** (`.github/workflows/slack-add-publication.yml`), **Slack bot - propose a Lab News item** (`.github/workflows/slack-add-news.yml`), and **Slack bot - approve or decline a request** (`.github/workflows/slack-publication-decision.yml`) are started by the lab's Slack bot (see [From Slack](#add-pub-slack) and [Add Lab News](#add-news)). The first two open a pull request for a new paper or a new Lab News item. The third merges it when a website admin approves in Slack, and then starts the deploy itself.
+- Only the Slack bot workflows need settings: the secret `SLACK_BOT_TOKEN` and the variable `SLACK_ADMIN_CHANNEL` (see [slack-bot/README.md](slack-bot/README.md)). In the repository settings, Pages must stay set to deploy from GitHub Actions, and Actions must stay allowed to create pull requests.
 
 ## Credits
 

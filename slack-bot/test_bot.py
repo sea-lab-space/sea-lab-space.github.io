@@ -1,4 +1,5 @@
-"""Tests for bot.py. Run in this folder with:  python -m unittest -v
+"""Tests for bot.py, notify.py and scripts/add_news.py. Run in this folder
+with:  python -m unittest -v
 
 Slack and GitHub are replaced by fakes, so nothing is sent anywhere.
 """
@@ -7,6 +8,9 @@ import io
 import json
 import logging
 import os
+import re
+import sys
+import tempfile
 import time
 import unittest
 import urllib.error
@@ -19,7 +23,11 @@ import bot
 
 logging.disable(logging.CRITICAL)  # The error paths below log on purpose.
 
-DIRECTIONS_FILE = Path(__file__).resolve().parent.parent / "data" / "research_directions.yaml"
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import add_news  # noqa: E402
+
+DIRECTIONS_FILE = ROOT / "data" / "research_directions.yaml"
 DIRECTION_IDS = [d["id"] for d in yaml.safe_load(DIRECTIONS_FILE.read_text(encoding="utf-8"))["directions"]]
 
 
@@ -69,6 +77,22 @@ def submission(entry, directions=("personal-health-agents",), abstract=None, whe
         "callback_id": "publication_submit",
         "private_metadata": json.dumps(where or {}),
         "state": {"values": values},
+    }
+
+
+def news_submission(text, kind="award", date="2026-12-11", link=None, where=None):
+    """A sent Lab News form."""
+    return {
+        "callback_id": "news_submit",
+        "private_metadata": json.dumps(where or {}),
+        "state": {
+            "values": {
+                "text": {"value": {"value": text}},
+                "type": {"value": {"selected_option": {"value": kind}}},
+                "date": {"value": {"selected_date": date}},
+                "link": {"value": {"value": link}},
+            }
+        },
     }
 
 
@@ -220,6 +244,78 @@ class BotTest(unittest.TestCase):
         self.assertIn("token", self.ack.last["errors"]["entry"])
         self.client.chat_postMessage.assert_not_called()
 
+    # --------------------------------------------------------- Lab News
+
+    def test_add_news_opens_the_news_form(self):
+        bot.on_news_command(self.ack, {"trigger_id": "TRIGGER", "user_id": "UMEMBER"}, self.client, self.respond)
+        self.assertEqual(len(self.ack.calls), 1)
+        self.assertEqual(self.respond.calls, [])
+        sent = self.client.views_open.call_args.kwargs
+        self.assertEqual(sent["trigger_id"], "TRIGGER")
+        view = sent["view"]
+        self.assertEqual(view["callback_id"], "news_submit")
+        self.assertEqual(json.loads(view["private_metadata"]), {"reply_channel": "UMEMBER"})
+        boxes = {b["block_id"]: b for b in view["blocks"] if b["type"] == "input"}
+        self.assertEqual(list(boxes), ["text", "type", "date", "link"])
+        self.assertEqual([o["value"] for o in boxes["type"]["element"]["options"]], list(add_news.TYPES))
+        self.assertEqual(boxes["date"]["element"]["initial_date"], time.strftime("%Y-%m-%d"))
+        self.assertEqual([name for name, box in boxes.items() if box.get("optional")], ["link"])
+        self.assertTrue(all(b["element"]["action_id"] == "value" for b in boxes.values()))
+        self.assertEqual(self.web.directions_fetches, 0)
+
+    def test_a_mention_also_offers_lab_news_and_its_button_remembers_the_thread(self):
+        bot.on_mention({"channel": "CLAB", "ts": "5.6", "user": "UMEMBER"}, self.client)
+        button = self.client.chat_postMessage.call_args.kwargs["blocks"][1]["elements"][1]
+        self.assertEqual(button["action_id"], "news_open")
+        bot.on_news_open(self.ack, {"trigger_id": "T2"}, button, self.client, self.respond)
+        view = self.client.views_open.call_args.kwargs["view"]
+        self.assertEqual(view["callback_id"], "news_submit")
+        self.assertEqual(json.loads(view["private_metadata"]), {"reply_channel": "CLAB", "reply_ts": "5.6"})
+
+    def test_sending_the_news_form_starts_the_news_workflow_and_confirms_in_the_thread(self):
+        view = news_submission(
+            "  Congratulations to [Zhihan](/author/zhihan-jiang/)!\nVery well deserved. ",
+            where={"reply_channel": "CLAB", "reply_ts": "5.6"},
+        )
+        bot.on_news_submit(self.ack, {"user": {"id": "UMEMBER"}}, view, self.client)
+        self.assertEqual(self.ack.calls, [{"args": ()}])
+        (call,) = self.web.github
+        self.assertIn("/actions/workflows/slack-add-news.yml/dispatches", call["url"])
+        inputs = call["body"]["inputs"]
+        self.assertEqual(
+            {name: inputs[name] for name in ("date", "type", "text")},
+            {
+                "date": "2026-12-11",
+                "type": "award",
+                "text": "Congratulations to [Zhihan](/author/zhihan-jiang/)! Very well deserved.",
+            },
+        )
+        self.assertNotIn("link", inputs)
+        self.assertEqual(json.loads(inputs["context"]), {"requester": "UMEMBER", "reply_channel": "CLAB", "reply_ts": "5.6"})
+        sent = self.client.chat_postMessage.call_args.kwargs
+        self.assertEqual((sent["channel"], sent["thread_ts"]), ("CLAB", "5.6"))
+
+    def test_a_more_link_is_passed_on_and_one_that_is_not_a_web_address_is_sent_back(self):
+        view = news_submission("Some news.", link=" https://example.org/award ")
+        bot.on_news_submit(self.ack, {"user": {"id": "UMEMBER"}}, view, self.client)
+        self.assertEqual(self.web.github[0]["body"]["inputs"]["link"], "https://example.org/award")
+        self.web.github.clear()
+        bot.on_news_submit(self.ack, {"user": {"id": "UMEMBER"}}, news_submission("Some news.", link="example.org"), self.client)
+        self.assertIn("link", self.ack.last["errors"])
+        self.assertEqual(self.web.github, [])
+
+    def test_news_with_no_words_is_sent_back(self):
+        bot.on_news_submit(self.ack, {"user": {"id": "UMEMBER"}}, news_submission(" \n "), self.client)
+        self.assertIn("text", self.ack.last["errors"])
+        self.assertEqual(self.web.github, [])
+        self.client.chat_postMessage.assert_not_called()
+
+    def test_when_the_news_workflow_cannot_start_the_form_says_so(self):
+        self.web.github_status = 401
+        bot.on_news_submit(self.ack, {"user": {"id": "UMEMBER"}}, news_submission("Some news."), self.client)
+        self.assertIn("token", self.ack.last["errors"]["text"])
+        self.client.chat_postMessage.assert_not_called()
+
     # ------------------------------------------------- approve and decline
 
     def test_someone_who_is_not_an_admin_cannot_approve(self):
@@ -260,6 +356,19 @@ class BotTest(unittest.TestCase):
         self.assertEqual(self.web.github[0]["body"]["inputs"]["decision"], "decline")
         self.assertIn("declined", self.respond.last["blocks"][-1]["elements"][0]["text"])
 
+    def test_the_buttons_on_a_news_card_start_the_same_workflow(self):
+        for action_id, decision in (("news_approve", "approve"), ("news_decline", "decline")):
+            self.web.github.clear()
+            body, action = press(action_id, "UADMIN1")
+            bot.on_decision(self.ack, body, action, self.respond)
+            (call,) = self.web.github
+            self.assertIn("/slack-publication-decision.yml/dispatches", call["url"])
+            self.assertEqual(call["body"]["inputs"]["decision"], decision)
+        body, action = press("news_approve", "UMEMBER")
+        self.web.github.clear()
+        bot.on_decision(self.ack, body, action, self.respond)
+        self.assertEqual(self.web.github, [])
+
     def test_when_the_decision_cannot_start_the_buttons_stay_and_the_admin_is_told(self):
         self.web.github_status = 500
         body, action = press("publication_approve", "UADMIN1")
@@ -297,6 +406,110 @@ class ApprovalCardTest(unittest.TestCase):
         fields = self.card_fields({"title": "T", "direction_titles": ["X"], "project_site": ""})
         self.assertEqual([f["text"].split("\n")[0] for f in fields], ["*Research directions*", "*Requested by*"])
 
+    def news_card(self, **summary):
+        import notify
+
+        summary = {"title": "T", "date": "2026-12-11", "type": "award", "text": "Some news.", "link": "", **summary}
+        return notify.news_review_blocks(summary, "12", "https://github.com/o/r/pull/12", {"requester": "UMEMBER"})
+
+    def test_the_news_card_shows_the_item_with_links_an_admin_can_open(self):
+        blocks = self.news_card(
+            text="Our paper [MIND](/publication/zou-mind-2026/) is in *ACM CHI 2026*! See [R&D](https://example.org/?a=1&b=2)."
+        )
+        self.assertEqual(
+            blocks[1]["text"]["text"],
+            "Our paper <https://sea-lab.space/publication/zou-mind-2026/|MIND> is in _ACM CHI 2026_! "
+            "See <https://example.org/?a=1&amp;b=2|R&amp;D>.",
+        )
+        self.assertEqual([f["text"] for f in blocks[2]["fields"]], ["*Type*\nAward", "*Date*\n2026-12-11", "*Requested by*\n<@UMEMBER>"])
+
+    def test_the_news_card_shows_the_more_link_when_there_is_one(self):
+        fields = self.news_card(link="https://example.org/award")[2]["fields"]
+        self.assertEqual(fields[-1]["text"], "*More link*\n<https://example.org/award>")
+
+    def test_each_cards_buttons_are_named_for_its_kind_of_request(self):
+        import notify
+
+        publication = notify.review_blocks({"title": "T"}, "12", "https://github.com/o/r/pull/12", {})[-1]
+        for kind, buttons in (("publication", publication), ("news", self.news_card()[-1])):
+            self.assertEqual(buttons["block_id"], f"{kind}_decision")
+            self.assertEqual([b["action_id"] for b in buttons["elements"]], [f"{kind}_approve", f"{kind}_decline", f"{kind}_view"])
+            self.assertEqual(json.loads(buttons["elements"][0]["value"])["pr"], 12)
+
+
+class NewsScriptTest(unittest.TestCase):
+    """scripts/add_news.py, on a copy of data/news.yaml. The site's file is not touched."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.news = Path(folder.name) / "news.yaml"
+        self.before = (ROOT / "data" / "news.yaml").read_text(encoding="utf-8")
+        self.news.write_text(self.before, encoding="utf-8")
+        patch = mock.patch.object(add_news, "NEWS", self.news)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def items(self):
+        return yaml.safe_load(self.news.read_text(encoding="utf-8"))
+
+    def test_the_types_are_the_ones_the_site_and_the_form_know(self):
+        template = (ROOT / "layouts" / "partials" / "blocks" / "news.html").read_text(encoding="utf-8")
+        on_the_site = re.findall(r'^\s+"(\w+)"\s+\(dict "icon"', template, re.M)
+        self.assertEqual(list(add_news.TYPES), on_the_site)
+        self.assertEqual(list(bot.NEWS_TYPES), on_the_site)
+
+    def test_an_item_goes_to_the_top_of_the_list_and_nothing_else_changes(self):
+        text = 'Won the "Best Paper" award for [MIND](/publication/zou-mind-2026/) at *ACM CHI 2026*, a back\\slash too.'
+        summary = add_news.add_news("2026-12-11", "Award", f"  {text}\n", "https://example.org/a?b=1&c=2")
+        after = self.news.read_text(encoding="utf-8")
+        first = self.before.index("\n- date:") + 1
+        self.assertEqual(after[:first], self.before[:first])
+        self.assertTrue(after.endswith(self.before[first:]))
+        self.assertEqual(
+            self.items()[0],
+            {"date": "2026-12-11", "type": "award", "text": text, "link": "https://example.org/a?b=1&c=2"},
+        )
+        self.assertEqual(len(self.items()), len(yaml.safe_load(self.before)) + 1)
+        self.assertEqual(summary["title"], 'Won the "Best Paper" award for MIND at ACM CHI 2026, a back\\slash too')
+        self.assertRegex(summary["id"], r"^2026-12-11-[0-9a-f]{8}$")
+
+    def test_an_item_without_a_more_link_has_no_link_line(self):
+        add_news.add_news("2026-12", "talk", "Orson gave a talk.")
+        self.assertEqual(self.items()[0], {"date": "2026-12", "type": "talk", "text": "Orson gave a talk."})
+
+    def test_what_the_site_would_not_build_or_link_is_refused_and_nothing_is_written(self):
+        existing = yaml.safe_load(self.before)[0]["text"]
+        for date, kind, text, link in (
+            ("2026-13", "award", "x", ""),
+            ("2026", "award", "x", ""),
+            ("2026-12", "awards", "x", ""),
+            ("2026-12", "award", "  ", ""),
+            ("2026-12", "award", "x", "example.org"),
+            ("2026-12", "paper", "Our paper [X](/publication/no-such-paper-2026/) is out!", ""),
+            ("2026-12", "people", existing, ""),
+        ):
+            with self.assertRaises(add_news.UserError, msg=(date, kind, text, link)):
+                add_news.add_news(date, kind, text, link)
+        self.assertEqual(self.news.read_text(encoding="utf-8"), self.before)
+
+    def test_two_requests_approved_in_a_row_are_both_kept(self):
+        first = add_news.insert_item(self.before, {"date": "2026-12", "type": "talk", "text": "First."})
+        second = add_news.insert_item(self.before, {"date": "2026-12", "type": "press", "text": "Second.", "link": "https://example.org/"})
+        merged = add_news.merge_news(self.before, first, second)
+        texts = [item["text"] for item in yaml.safe_load(merged)]
+        self.assertEqual(texts[:2], ["Second.", "First."])
+        self.assertEqual(texts[2:], [item["text"] for item in yaml.safe_load(self.before)])
+        self.assertEqual(merged, add_news.insert_item(first, {"date": "2026-12", "type": "press", "text": "Second.", "link": "https://example.org/"}))
+
+    def test_a_merge_does_not_bring_back_what_main_changed_since(self):
+        branch = add_news.insert_item(self.before, {"date": "2026-12", "type": "talk", "text": "New."})
+        old = yaml.safe_load(self.before)[0]["text"]
+        main = self.before.replace(old, "Reworded on main.")
+        texts = [item["text"] for item in yaml.safe_load(add_news.merge_news(self.before, main, branch))]
+        self.assertEqual(texts[:2], ["New.", "Reworded on main."])
+        self.assertNotIn(old, texts)
+
 
 class RoutingTest(unittest.TestCase):
     """Each kind of Slack request reaches a handler, through Slack's own library."""
@@ -313,7 +526,10 @@ class RoutingTest(unittest.TestCase):
                 ack()
             return handler
 
-        names = ("on_command", "on_open", "on_submit", "on_decision", "on_view_changes")
+        names = (
+            "on_command", "on_open", "on_submit", "on_decision", "on_view_changes",
+            "on_news_command", "on_news_open", "on_news_submit",
+        )
         # What Slack answers to "who am I?", which the library asks first.
         identity = mock.MagicMock(headers={})
         identity.get = {"ok": True, "team_id": "T1", "user_id": "UBOT", "bot_id": "BBOT"}.get
@@ -327,11 +543,21 @@ class RoutingTest(unittest.TestCase):
             ] + [
                 {"type": "block_actions", "team": {"id": "T1"}, "user": {"id": "U"}, "actions": [{"type": "button", "action_id": action_id}]}
                 for action_id in ("publication_open", "publication_approve", "publication_decline", "publication_view")
+            ] + [
+                {"command": "/add-news", "trigger_id": "T", "user_id": "U", "team_id": "T1"},
+                {"type": "view_submission", "team": {"id": "T1"}, "user": {"id": "U"}, "view": {"type": "modal", "callback_id": "news_submit"}},
+            ] + [
+                {"type": "block_actions", "team": {"id": "T1"}, "user": {"id": "U"}, "actions": [{"type": "button", "action_id": action_id}]}
+                for action_id in ("news_open", "news_approve", "news_decline", "news_view")
             ]
             for body in requests:
                 response = app.dispatch(BoltRequest(body=body, mode="socket_mode"))
                 self.assertEqual(response.status, 200, body)
-        self.assertEqual(handled, ["on_command", "on_submit", "on_open", "on_decision", "on_decision", "on_view_changes"])
+        self.assertEqual(
+            handled,
+            ["on_command", "on_submit", "on_open", "on_decision", "on_decision", "on_view_changes"]
+            + ["on_news_command", "on_news_submit", "on_news_open", "on_decision", "on_decision", "on_view_changes"],
+        )
 
 
 if __name__ == "__main__":
