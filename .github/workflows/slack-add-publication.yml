@@ -20,6 +20,10 @@ on:
         description: Abstract, used when the entry has none
         required: false
         type: string
+      month:
+        description: Month it was published, 1 to 12, used when the entry has none
+        required: false
+        type: string
       project_site:
         description: The paper's own project website (https://...), if it has one
         required: false
@@ -58,6 +62,7 @@ jobs:
           PUB_ENTRY: ${{ inputs.entry }}
           PUB_ABSTRACT: ${{ inputs.abstract }}
           PUB_DIRECTIONS: ${{ inputs.directions }}
+          PUB_MONTH: ${{ inputs.month }}
           PUB_PROJECT_SITE: ${{ inputs.project_site }}
         run: |
           printf '%s' "$PUB_ENTRY" > "$RUNNER_TEMP/entry.txt"
@@ -65,6 +70,7 @@ jobs:
           python scripts/add_publication.py "$RUNNER_TEMP/entry.txt" \
             --directions "$PUB_DIRECTIONS" \
             --abstract-file "$RUNNER_TEMP/abstract.txt" \
+            --month "$PUB_MONTH" \
             --project-site "$PUB_PROJECT_SITE" \
             --summary "$RUNNER_TEMP/summary.json"
 
