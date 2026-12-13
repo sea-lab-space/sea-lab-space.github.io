@@ -1,0 +1,19 @@
+# The roles a lab member can have. This is the only list.
+#
+# A profile's `role` (content/authors/<folder>/_index.md) must be exactly one
+# of these, spelled the same way. scripts/check_author_links.py fails the
+# pull request otherwise, so a new spelling of an existing role cannot sneak
+# in. The role is shown under the person's name on the People page and on
+# Research pages; nothing else depends on it.
+#
+# To add a new role, add a line here in the same pull request as the profile
+# that uses it.
+- Principal Investigator
+- Associate Research Scientist
+- Postdoc Researcher
+- PhD Student
+- PhD Collaborator
+- PhD Research Intern
+- Master's Student
+- Undergraduate Research Intern
+- Research Intern

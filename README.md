@@ -33,7 +33,7 @@ Submit a pull request once you edit the website, and ping Orson to check the con
   user_groups:
     - Researchers
   ```
-- Set `role` to the position shown under your name, e.g. `PhD Student`, `Postdoc Researcher`, `Research Intern`, or `Undergraduate Research Intern`. The People page shuffles each group on every visit, so there is no order to set.
+- Set `role` to the position shown under your name. Pick one from `data/roles.yaml` and copy it exactly (e.g. `PhD Student`, `Master's Student`, `Research Intern`); the site check fails on anything else. If the lab needs a new role, add it to that file in the same pull request. The People page shuffles each group on every visit, so there is no order to set.
 - Delete the `social:` entries you don't use. The template's placeholder links (`https://your-personal-website-link`, `mailto:test@example.org`) show on the People page if you leave them in.
 - Add a personal headshot to the new folder. Name it as `avatar`, with the original file extension `[png/jpg/jpeg]`. Please make the photo square for the best visualization on the page. About 800 x 800 pixels is plenty. The site makes the small versions it shows, so a larger file only makes the repository heavier.
 - If a folder ever has to be renamed, keep the old address working by listing it under `aliases:` in `_index.md`, as `content/authors/xuhai-xu/_index.md` does:
