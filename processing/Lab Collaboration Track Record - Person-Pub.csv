@@ -45,7 +45,7 @@ PersonID,Full Name,Last Name,First Name,Institution,Current Email,Institution Hi
 44,Susan T Dumais,Dumais,Susan T,Microsoft,,,,Susan Dumais; Susan T Dumais; Susan T. Dumais,"Dumais, Susan T",2020,2020-04-20
 45,Yue Fu,Fu,Yue,University of Washington,,,,,"Fu, Yue",2024,2024-05-11
 46,Saadia Gabriel,Gabriel,Saadia,University of California Los Angeles,,Massachusetts Institute of Technology,,,"Gabriel, Saadia",2024,2024-05-20
-47,Jun Alex Gao,Gao,Jun Alex,Samsung,,,,,"Gao, Jun Alex",2022,2022-07-01
+47,Jun Alex Gao,Gao,Jun Alex,Samsung,,,,Alex Gao,"Gao, Jun Alex",2022,2022-07-01
 48,Yang Gao,Gao,Yang,University at Buffalo,,,,,"Gao, Yang",2023,2023-06-12
 49,Liang He,He,Liang,Purdue University,,University of Washington,,,"He, Liang",2021,2021-05-06
 50,Jeremy F Huckins,Huckins,Jeremy F,Biocogniv Inc.,,Dartmouth College,,Jeremy F. Huckins,"Huckins, Jeremy F",2024,2024-05-11
@@ -102,7 +102,7 @@ PersonID,Full Name,Last Name,First Name,Institution,Current Email,Institution Hi
 101,Lihua Fan,Fan,Lihua,Qinghai University,,,,,"Fan, Lihua",2024,2024-08-22
 102,Sami Foell,Foell,Sami,University of Washington,,,,,"Foell, Sami",2024,2024-05-11
 103,Josh Fromm,Fromm,Josh,OctoML,,,,,"Fromm, Josh",2021,2021-04-08
-104,Alex Gao,Gao,Alex,Samsung,,,,,"Gao, Alex",2022,2022-07-01
+104,Jun Alex Gao,Gao,Jun Alex,Samsung,,,,,"Gao, Jun Alex",2022,2022-07-01
 105,Guodong Gordon Gao,Gao,Guodong Gordon,Johns Hopkins University,,,,,"Gao, Guodong Gordon",2024,2024-05-13
 106,Kate S Glazko,Glazko,Kate S,University of Washington,,,,Kate S. Glazko,"Glazko, Kate S",2023,2023-10-22
 107,Jun Gong,Gong,Jun,Apple,,,,,"Gong, Jun",2022,2022-04-29
