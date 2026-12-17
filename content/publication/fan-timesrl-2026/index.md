@@ -45,6 +45,7 @@ links:
   url: https://arxiv.org/abs/2605.21295
 - name: URL
   url: https://arxiv.org/abs/2605.21295
+url_project: https://sea-lab.space/timesrl/
 directions:
   - human-centered-health-foundation-models
 selected: true
