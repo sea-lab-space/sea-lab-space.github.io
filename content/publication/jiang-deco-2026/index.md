@@ -1,5 +1,5 @@
 ---
-title: 'Deco: Extending Cherished Physical Objects into AI Companion Agents through
+title: 'DECO: Extending Cherished Physical Objects into AI Companion Agents through
   Dual Embodiment'
 authors:
 - Zhihan Jiang
@@ -23,7 +23,7 @@ date: '2026-09-01'
 publishDate: '2026-12-09T18:36:35.305340Z'
 publication_types:
 - manuscript
-publication: '*arXiv*'
+publication: '*arXiv preprint* · Accepted at CHI 2027'
 doi: 10.48550/ARXIV.2605.03882
 links:
 - name: URL
