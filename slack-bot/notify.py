@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Post the Slack bot's messages from the two bot workflows.
+"""Post the Slack bot's messages from the bot's workflows.
+
+A request is a new publication or, with `--kind news`, a Lab News item.
 
   review   The pull request is open. Post the approval card (Approve and
            Decline buttons) in the admin channel and tell the requester.
@@ -16,12 +18,29 @@ where to reply. Only the Python standard library is used.
 import argparse
 import json
 import os
+import re
 import sys
 import urllib.request
 from pathlib import Path
 
-PUBLICATION_PAGE = "https://sea-lab.space/publication/"
+SITE = "https://sea-lab.space"
+# What each kind of request is called, and where it shows once it is live.
+# The kind also starts the buttons' names, which slack-bot/bot.py listens for.
+KINDS = {
+    "publication": {
+        "noun": "paper",
+        "request": "publication request",
+        "page": f"<{SITE}/publication/|Publications page>",
+    },
+    "news": {
+        "noun": "news item",
+        "request": "Lab News request",
+        "page": f"<{SITE}/news/|Lab News page>",
+    },
+}
 MAX_AUTHORS = 8
+MARKDOWN_LINK = re.compile(r"\[([^\]]*)\]\(([^)\s]*)\)")
+MARKDOWN_ITALIC = re.compile(r"(?<!\*)\*([^*]+)\*(?!\*)")
 
 
 def slack(method, **payload):
@@ -92,14 +111,67 @@ def review_blocks(summary, pr_number, pr_url, ctx):
         title = f"<{summary['link']}|{title}>"
     venue = " · ".join(esc(p) for p in (summary.get("venue"), summary.get("date")) if p)
     requester = f"<@{ctx['requester']}>" if ctx.get("requester") else "someone on GitHub"
+    fields = [
+        {"type": "mrkdwn", "text": "*Research directions*\n" + esc(", ".join(summary.get("direction_titles") or []))},
+        {"type": "mrkdwn", "text": f"*Requested by*\n{requester}"},
+    ]
+    if summary.get("project_site"):
+        # A click on the paper will open this, so the admin should check it.
+        fields.append({"type": "mrkdwn", "text": f"*Project website*\n<{summary['project_site']}>"})
 
     notes = []
     if summary.get("looked_up_doi"):
         notes.append(f"Details were looked up from the DOI {esc(summary['looked_up_doi'])}.")
     if not summary.get("has_abstract"):
         notes.append("No abstract.")
+    if not summary.get("has_month"):
+        notes.append("No month in the BibTeX, so the site dates it January 1.")
     notes.append("Nothing is published until you approve.")
 
+    return [
+        {"type": "header", "text": {"type": "plain_text", "text": "New publication request"}},
+        {"type": "section", "text": {"type": "mrkdwn", "text": f"*{title}*\n{esc(shown)}\n_{venue}_"}},
+        {"type": "section", "fields": fields},
+        {"type": "context", "elements": [{"type": "mrkdwn", "text": " ".join(notes)}]},
+        decision_buttons("publication", summary, pr_number, pr_url, ctx),
+    ]
+
+
+def markdown_to_slack(text):
+    """A news item's Markdown the way Slack writes it, so the card shows the
+    item much as the site will, with links an admin can open."""
+
+    def link(match):
+        label, address = match.groups()
+        return f"<{SITE + address if address.startswith('/') else address}|{label}>"
+
+    return MARKDOWN_ITALIC.sub(r"_\1_", MARKDOWN_LINK.sub(link, esc(text)))
+
+
+def news_review_blocks(summary, pr_number, pr_url, ctx):
+    requester = f"<@{ctx['requester']}>" if ctx.get("requester") else "someone on GitHub"
+    fields = [
+        {"type": "mrkdwn", "text": "*Type*\n" + esc(summary.get("type", "")).capitalize()},
+        {"type": "mrkdwn", "text": "*Date*\n" + esc(summary.get("date", ""))},
+        {"type": "mrkdwn", "text": f"*Requested by*\n{requester}"},
+    ]
+    if summary.get("link"):
+        fields.append({"type": "mrkdwn", "text": f"*More link*\n<{esc(summary['link'])}>"})
+    return [
+        {"type": "header", "text": {"type": "plain_text", "text": "New Lab News request"}},
+        {"type": "section", "text": {"type": "mrkdwn", "text": markdown_to_slack(summary.get("text", ""))}},
+        {"type": "section", "fields": fields},
+        {
+            "type": "context",
+            "elements": [{"type": "mrkdwn", "text": "Open its links before you approve. Nothing is published until you approve."}],
+        },
+        decision_buttons("news", summary, pr_number, pr_url, ctx),
+    ]
+
+
+def decision_buttons(kind, summary, pr_number, pr_url, ctx):
+    """Approve, Decline and View changes: the last block of both cards."""
+    noun = KINDS[kind]["noun"]
     # What the buttons carry back to the bot. Slack allows 2000 characters.
     value = json.dumps(
         {
@@ -119,46 +191,34 @@ def review_blocks(summary, pr_number, pr_url, ctx):
             "deny": {"type": "plain_text", "text": "Cancel"},
         }
 
-    return [
-        {"type": "header", "text": {"type": "plain_text", "text": "New publication request"}},
-        {"type": "section", "text": {"type": "mrkdwn", "text": f"*{title}*\n{esc(shown)}\n_{venue}_"}},
-        {
-            "type": "section",
-            "fields": [
-                {"type": "mrkdwn", "text": "*Research directions*\n" + esc(", ".join(summary.get("direction_titles") or []))},
-                {"type": "mrkdwn", "text": f"*Requested by*\n{requester}"},
-            ],
-        },
-        {"type": "context", "elements": [{"type": "mrkdwn", "text": " ".join(notes)}]},
-        {
-            "type": "actions",
-            "block_id": "publication_decision",
-            "elements": [
-                {
-                    "type": "button",
-                    "action_id": "publication_approve",
-                    "style": "primary",
-                    "text": {"type": "plain_text", "text": "Approve and publish"},
-                    "value": value,
-                    "confirm": confirm("Publish this paper?", "It goes on the lab website in a few minutes.", "Publish"),
-                },
-                {
-                    "type": "button",
-                    "action_id": "publication_decline",
-                    "style": "danger",
-                    "text": {"type": "plain_text", "text": "Decline"},
-                    "value": value,
-                    "confirm": confirm("Decline this request?", "The pull request is closed and the requester is told.", "Decline"),
-                },
-                {
-                    "type": "button",
-                    "action_id": "publication_view",
-                    "text": {"type": "plain_text", "text": "View changes"},
-                    "url": f"{pr_url}/files",
-                },
-            ],
-        },
-    ]
+    return {
+        "type": "actions",
+        "block_id": f"{kind}_decision",
+        "elements": [
+            {
+                "type": "button",
+                "action_id": f"{kind}_approve",
+                "style": "primary",
+                "text": {"type": "plain_text", "text": "Approve and publish"},
+                "value": value,
+                "confirm": confirm(f"Publish this {noun}?", "It goes on the lab website in a few minutes.", "Publish"),
+            },
+            {
+                "type": "button",
+                "action_id": f"{kind}_decline",
+                "style": "danger",
+                "text": {"type": "plain_text", "text": "Decline"},
+                "value": value,
+                "confirm": confirm("Decline this request?", "The pull request is closed and the requester is told.", "Decline"),
+            },
+            {
+                "type": "button",
+                "action_id": f"{kind}_view",
+                "text": {"type": "plain_text", "text": "View changes"},
+                "url": f"{pr_url}/files",
+            },
+        ],
+    }
 
 
 def review(args):
@@ -167,11 +227,12 @@ def review(args):
     channel = os.environ.get("SLACK_ADMIN_CHANNEL")
     if not channel:
         sys.exit("SLACK_ADMIN_CHANNEL is not set. See slack-bot/README.md.")
+    card = news_review_blocks if args.kind == "news" else review_blocks
     slack(
         "chat.postMessage",
         channel=channel,
-        text=f"New publication request: {summary.get('title', '')}",
-        blocks=review_blocks(summary, args.pr_number, args.pr_url, ctx),
+        text=f"New {KINDS[args.kind]['request']}: {summary.get('title', '')}",
+        blocks=card(summary, args.pr_number, args.pr_url, ctx),
         unfurl_links=False,
     )
     tell_requester(
@@ -186,19 +247,22 @@ def failed(args):
     summary = read_json(args.summary)
     problem = read_text(args.problem)
     checks = read_text(args.checks)
+    noun = KINDS[args.kind]["noun"]
     if summary.get("ok") is False:
-        text = f"I could not add that paper. {esc(summary.get('error', ''))}"
+        text = f"I could not add that {noun}. {esc(summary.get('error', ''))}"
+        if summary.get("text"):
+            text += f"\nHere is your text, to fix and send again:\n```{esc(summary['text'])}```"
     elif problem:
-        text = f"I could not add that paper. {esc(problem)}"
+        text = f"I could not add that {noun}. {esc(problem)}"
     elif args.checks_outcome == "failure":
         tail = "\n".join(checks.splitlines()[-15:])
         text = (
-            "I could not add that paper, because the site checks did not pass. "
+            f"I could not add that {noun}, because the site checks did not pass. "
             f"Please show this to a website admin:\n```{esc(tail)}```\n<{args.run_url}|Full log>"
         )
     else:
         text = (
-            "Something went wrong on my side while adding that paper. Please "
+            f"Something went wrong on my side while adding that {noun}. Please "
             f"tell a website admin. <{args.run_url}|Log>"
         )
     tell_requester(ctx, text)
@@ -206,21 +270,22 @@ def failed(args):
 
 def outcome(args):
     ctx = context()
-    title = esc(ctx.get("title") or "the paper")
+    noun, page = KINDS[args.kind]["noun"], KINDS[args.kind]["page"]
+    title = esc(ctx.get("title") or f"the {noun}")
     actor = f"<@{ctx['actor']}>" if ctx.get("actor") else "A website admin"
     detail = esc(read_text(args.problem)) or "See the log."
     pr = f"<{args.pr_url}|pull request>" if args.pr_url else "pull request"
     log = f"<{args.run_url}|Log>"
 
     if args.status == "live":
-        admins = f":white_check_mark: Published. It is on the <{PUBLICATION_PAGE}|Publications page> now."
-        requester = f":tada: *{title}* was approved and is on the <{PUBLICATION_PAGE}|Publications page> now."
+        admins = f":white_check_mark: Published. It is on the {page} now."
+        requester = f":tada: *{title}* was approved and is on the {page} now."
     elif args.status == "declined":
         admins = f"Declined. The {pr} is closed."
         requester = f"{actor} declined *{title}*. Ask them what to change, then send it again."
     elif args.status == "deploy_failed":
         admins = (
-            f":warning: The paper is merged, but the site did not deploy, so it is not live yet. {detail} {log}\n"
+            f":warning: The {noun} is merged, but the site did not deploy, so it is not live yet. {detail} {log}\n"
             "Fix the cause, then run *Deploy website to GitHub Pages* from the Actions tab."
         )
         requester = f"*{title}* was approved, but the site did not update. The admins have been told."
@@ -250,14 +315,16 @@ def outcome(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
+    kind = argparse.ArgumentParser(add_help=False)
+    kind.add_argument("--kind", default="publication", choices=list(KINDS))
 
-    p = commands.add_parser("review")
+    p = commands.add_parser("review", parents=[kind])
     p.add_argument("--summary", required=True)
     p.add_argument("--pr-number", required=True)
     p.add_argument("--pr-url", required=True)
     p.set_defaults(run=review)
 
-    p = commands.add_parser("failed")
+    p = commands.add_parser("failed", parents=[kind])
     p.add_argument("--summary")
     p.add_argument("--problem")
     p.add_argument("--checks", help="what the site checks printed")
@@ -266,7 +333,7 @@ def main():
     p.add_argument("--run-url", default="")
     p.set_defaults(run=failed)
 
-    p = commands.add_parser("outcome")
+    p = commands.add_parser("outcome", parents=[kind])
     p.add_argument("--status", required=True, choices=["live", "declined", "deploy_failed", "failed"])
     p.add_argument("--problem")
     p.add_argument("--pr-url", default="")

@@ -33,7 +33,7 @@ Submit a pull request once you edit the website, and ping Orson to check the con
   user_groups:
     - Researchers
   ```
-- Set `role` to the position shown under your name, e.g. `PhD Student`, `Postdoc Researcher`, `Research Intern`, or `Undergraduate Research Intern`. The People page shuffles each group on every visit, so there is no order to set.
+- Set `role` to the position shown under your name. Pick one from `data/roles.yaml` and copy it exactly (e.g. `PhD Student`, `Master's Student`, `Research Intern`); the site check fails on anything else. If the lab needs a new role, add it to that file in the same pull request. The People page shuffles each group on every visit, so there is no order to set.
 - Delete the `social:` entries you don't use. The template's placeholder links (`https://your-personal-website-link`, `mailto:test@example.org`) show on the People page if you leave them in.
 - Add a personal headshot to the new folder. Name it as `avatar`, with the original file extension `[png/jpg/jpeg]`. Please make the photo square for the best visualization on the page. About 800 x 800 pixels is plenty. The site makes the small versions it shows, so a larger file only makes the repository heavier.
 - If a folder ever has to be renamed, keep the old address working by listing it under `aliases:` in `_index.md`, as `content/authors/xuhai-xu/_index.md` does:
@@ -58,9 +58,11 @@ The quickest way to add a new paper. You don't need this repository on your comp
 - In Slack, type `/add-paper`. Or mention `@SEA Lab Website` in a channel it has been invited to, and press the button it replies with.
 - Paste the paper's BibTeX entry, a DOI, or an arXiv link. One paper per request.
 - Pick its research directions, the main one first. They are described in `data/research_directions.yaml` and under [Categorize a publication](#categorize-pub).
-- If you sent a DOI, or BibTeX without an abstract, paste the abstract in the last box.
+- If you sent a DOI, or BibTeX without an abstract, paste the abstract in the **Abstract** box.
+- If the BibTeX has no `month`, pick the month the paper came out in **Month**. The site lists papers newest first and dates a paper without a month January 1, so it would sit below the year's other papers. A month in the BibTeX wins over this box.
+- If the paper has its own project website, such as `https://sea-lab.space/MIND/`, paste its full address in **Project website**. The bot writes it as `url_project` (see the next section), so a click on the paper opens that website. Leave the box empty otherwise.
 - Press **Send for approval**. The bot sets the citation key, writes lab members' names the way that links to their profiles, and opens a pull request. A website admin gets a card in Slack and approves or declines it. The bot tells you the result, in a direct message or in the thread where you mentioned it. An approved paper is on the site about five minutes later.
-- The bot only adds new papers. An award badge, a `featured.png`, a project link, or a fix to a paper that is already listed is done by hand, as described below.
+- The bot only adds new papers. An award badge, a `featured.png`, a code or dataset link, a project website for a paper that is already listed, or any other fix to a listed paper is done by hand, as described below.
 - Setup and upkeep of the bot are in [slack-bot/README.md](slack-bot/README.md).
 
 ### List in the [Publication Page](https://sea-lab.space/publication/)
@@ -160,7 +162,8 @@ Every publication belongs to one or more research directions. The [Research Page
 
 ## <a name="add-news"></a> Add Lab News
 - Lab News lives in `data/news.yaml`. The homepage shows the ten newest items, and the [News page](https://sea-lab.space/news/) shows all of them, grouped by year.
-- Copy an existing entry to the top of the list, below the header comment, and fill in its fields:
+- The quickest way to add an item is from Slack. Type `/add-news`, or mention `@SEA Lab Website` in a channel it has been invited to and press **Add Lab News**. Fill in the text, type, and date, and press **Send for approval**. A website admin approves it from a card in Slack, and the bot tells you the result. An approved item is on the site about five minutes later. The text follows the rules below. A paper has to be on the site before an item can link to it. Changing or removing an item is done by hand. Setup and upkeep of the bot are in [slack-bot/README.md](slack-bot/README.md).
+- To add an item by hand, copy an existing entry to the top of the list, below the header comment, and fill in its fields:
   ```yaml
   - date: "2026-11"   # quoted string, "YYYY-MM" or "YYYY-MM-DD"
     type: award       # paper | award | grant | people | teaching | service | talk | press
@@ -210,8 +213,8 @@ How search engines and AI assistants (Google, Bing, ChatGPT, Claude, Perplexity,
 - **Check author links** (`.github/workflows/check-author-links.yml`) runs on a pull request that changes `content/authors/`, `content/publication/`, `data/research_directions.yaml`, `sea-lab-publication.bib`, `processing/`, or the two check scripts. It runs the two check scripts but does not build the site.
 - **Build and check the site** (`.github/workflows/check-site.yml`) runs on every pull request. It runs the two check scripts, builds the site with the same Hugo version as the deploy, and runs `scripts/check_seo.py` on the built pages (see [Search and AI Discoverability](#seo)). It publishes nothing. The deploy itself does not run `check_seo.py`.
 - **Import Publications From Bibtex** (`.github/workflows/import-publications.yml`) runs when `sea-lab-publication.bib` changes on `main`, or by hand from the Actions tab. It opens a pull request with folders for the new entries.
-- **Slack bot - propose a publication** (`.github/workflows/slack-add-publication.yml`) and **Slack bot - approve or decline a publication** (`.github/workflows/slack-publication-decision.yml`) are started by the lab's Slack bot (see [From Slack](#add-pub-slack)). The first opens a pull request for a new paper. The second merges it when a website admin approves in Slack, and then starts the deploy itself.
-- Only the two Slack bot workflows need settings: the secret `SLACK_BOT_TOKEN` and the variable `SLACK_ADMIN_CHANNEL` (see [slack-bot/README.md](slack-bot/README.md)). In the repository settings, Pages must stay set to deploy from GitHub Actions, and Actions must stay allowed to create pull requests.
+- **Slack bot - propose a publication** (`.github/workflows/slack-add-publication.yml`), **Slack bot - propose a Lab News item** (`.github/workflows/slack-add-news.yml`), and **Slack bot - approve or decline a request** (`.github/workflows/slack-publication-decision.yml`) are started by the lab's Slack bot (see [From Slack](#add-pub-slack) and [Add Lab News](#add-news)). The first two open a pull request for a new paper or a new Lab News item. The third merges it when a website admin approves in Slack, and then starts the deploy itself.
+- Only the Slack bot workflows need settings: the secret `SLACK_BOT_TOKEN` and the variable `SLACK_ADMIN_CHANNEL` (see [slack-bot/README.md](slack-bot/README.md)). In the repository settings, Pages must stay set to deploy from GitHub Actions, and Actions must stay allowed to create pull requests.
 
 ## Credits
 

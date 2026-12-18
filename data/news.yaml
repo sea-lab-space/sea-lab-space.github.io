@@ -5,6 +5,9 @@
 # layouts/partials/blocks/news.html from this one file, so this is the only
 # place to edit.
 #
+# Lab members can also send an item from Slack with /add-news. The bot
+# (scripts/add_news.py) then writes it at the top of the list for them.
+#
 # To add an item, copy an existing entry to the top of the list and fill in
 # these fields:
 #

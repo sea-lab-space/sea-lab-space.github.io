@@ -1,0 +1,116 @@
+name: Slack bot - propose a Lab News item
+
+# The Slack bot (slack-bot/bot.py) starts this when a lab member sends a Lab
+# News item. It adds the item to data/news.yaml on a branch, opens a pull
+# request, and posts an approval card in the admins' Slack channel. Nothing
+# reaches main here. You can also start it by hand from the Actions tab.
+# Setup and the whole flow: slack-bot/README.md.
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: When it happened, as YYYY-MM or YYYY-MM-DD
+        required: true
+        type: string
+      type:
+        description: paper, award, grant, people, teaching, service, talk, or press
+        required: true
+        type: string
+      text:
+        description: The item, in Markdown, one or two sentences
+        required: true
+        type: string
+      link:
+        description: An extra external page (https://...), shown as a separate "More" link
+        required: false
+        type: string
+      context:
+        description: Filled in by the Slack bot (who asked, where to reply)
+        required: false
+        default: '{}'
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  propose:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+      SLACK_ADMIN_CHANNEL: ${{ vars.SLACK_ADMIN_CHANNEL }}
+      BOT_CONTEXT: ${{ inputs.context }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet pyyaml
+
+      # The inputs are text a person typed. They reach the shell only as
+      # environment variables, never pasted into a command. The script checks
+      # the item the way the site's build does, so no site check runs here.
+      - name: Add the news item
+        env:
+          NEWS_DATE: ${{ inputs.date }}
+          NEWS_TYPE: ${{ inputs.type }}
+          NEWS_TEXT: ${{ inputs.text }}
+          NEWS_LINK: ${{ inputs.link }}
+        run: |
+          python scripts/add_news.py \
+            --date="$NEWS_DATE" \
+            --type="$NEWS_TYPE" \
+            --text="$NEWS_TEXT" \
+            --link="$NEWS_LINK" \
+            --summary "$RUNNER_TEMP/summary.json"
+
+      - name: Open the pull request
+        id: pr
+        run: |
+          id=$(jq -r .id "$RUNNER_TEMP/summary.json")
+          title=$(jq -r .title "$RUNNER_TEMP/summary.json")
+          branch="bot/news-$id"
+
+          if git ls-remote --exit-code --heads origin "$branch" > /dev/null; then
+            echo "A request for this news item is already waiting for approval." > "$RUNNER_TEMP/problem.txt"
+            exit 1
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add data/news.yaml
+          git commit --quiet -m "content: add Lab News item $id"
+          git push --quiet origin "$branch"
+
+          {
+            echo "Requested through the lab's Slack bot."
+            echo
+            echo "- Adds one \`$(jq -r .type "$RUNNER_TEMP/summary.json")\` item, dated $(jq -r .date "$RUNNER_TEMP/summary.json"), to the top of \`data/news.yaml\`."
+            echo
+            echo "Its date, type, and links to papers were checked before this was opened."
+            echo "A website admin approves or declines it from the card in Slack. Merging it here works too."
+          } > "$RUNNER_TEMP/body.md"
+          url=$(gh pr create --base main --head "$branch" \
+            --title "Add news: $title" --body-file "$RUNNER_TEMP/body.md")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "number=${url##*/}" >> "$GITHUB_OUTPUT"
+
+      - name: Ask the admins in Slack
+        run: |
+          python slack-bot/notify.py review --kind news \
+            --summary "$RUNNER_TEMP/summary.json" \
+            --pr-number "${{ steps.pr.outputs.number }}" \
+            --pr-url "${{ steps.pr.outputs.url }}"
+
+      - name: Tell the requester what went wrong
+        if: failure()
+        run: |
+          python slack-bot/notify.py failed --kind news \
+            --summary "$RUNNER_TEMP/summary.json" \
+            --problem "$RUNNER_TEMP/problem.txt" \
+            --pr-url "${{ steps.pr.outputs.url }}" \
+            --run-url "$RUN_URL"

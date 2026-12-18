@@ -16,7 +16,7 @@ authors:
 superuser: false
 
 # Role/position
-role: "Master's Research Intern"
+role: "Master's Student"
 
 # Where they are now
 now_at: Tencent

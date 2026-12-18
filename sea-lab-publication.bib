@@ -547,6 +547,7 @@ While we began our investigation by developing methods to use LLMs to output bin
  doi = {10.1145/3313831.3376836},
  file = {Xu et al. - EarBuddy Enabling On-Face Interaction via Wireles.pdf:/Users/orsonxu/Zotero/storage/6BXBWNYE/Xu et al. - EarBuddy Enabling On-Face Interaction via Wireles.pdf:application/pdf},
  language = {en},
+ month = {April},
  pages = {14},
  publisher = {ACM},
  title = {{EarBuddy}: {Enabling} {On}-{Face} {Interaction} via {Wireless} {Earbuds}},
@@ -577,6 +578,7 @@ While we began our investigation by developing methods to use LLMs to output bin
  booktitle = {Thirty-sixth {Conference} on {Neural} {Information} {Processing} {Systems} {Datasets} and {Benchmarks} {Track}},
  file = {Xu et al. - GLOBEM Dataset Multi-Year Datasets for Longitudin.pdf:/Users/orsonxu/Zotero/storage/3K7MCSA6/Xu et al. - GLOBEM Dataset Multi-Year Datasets for Longitudin.pdf:application/pdf},
  language = {en},
+ month = {December},
  pages = {18},
  title = {{GLOBEM} {Dataset}: {Multi}-{Year} {Datasets} for {Longitudinal} {Human} {Behavior} {Modeling} {Generalization}},
  url = {https://proceedings.neurips.cc/paper_files/paper/2022/hash/9c7e8a0821dfcb58a9a83cbd37cc8131-Abstract-Datasets_and_Benchmarks.html},
@@ -591,6 +593,7 @@ While we began our investigation by developing methods to use LLMs to output bin
  issn = {2474-9567},
  journal = {Proceedings of the ACM on Interactive, Mobile, Wearable and Ubiquitous Technologies},
  language = {en},
+ month = {January},
  number = {4},
  pages = {1--34},
  shorttitle = {{GLOBEM}},
@@ -1366,6 +1369,7 @@ While we began our investigation by developing methods to use LLMs to output bin
 author = {Zou, Ruishi and Xu, Shiyu and Morris, Margaret E and Ryu, Jihan and Becker, Timothy D. and Allen, Nicholas and Albano, Anne Marie and Auerbach, Randy and Adler, Dan and Mishra, Varun and Padilla, Lace M. and Wang, Dakuo and Sultan, Ryan and Xu, Xuhai},
 title = {MIND: Empowering Mental Health Clinicians with Multimodal Data Insights through a Narrative Dashboard},
 year = {2026},
+month = {April},
 isbn = {9798400722783},
 publisher = {Association for Computing Machinery},
 address = {New York, NY, USA},
@@ -1383,6 +1387,7 @@ series = {CHI '26}
 author = {Cao, Yancheng and Ji, Yishu and Fu, Yue and Dharmavaram, Sahiti and Turchioe, Meghan and Benda, Natalie C and Mamykina, Lena and Sun, Yuling and Xu, Xuhai},
 title = {More than Decision Support: Exploring Patients' Longitudinal Usage of Large Language Models in Real-World Healthcare-Seeking Journeys},
 year = {2026},
+month = {April},
 isbn = {9798400722783},
 publisher = {Association for Computing Machinery},
 address = {New York, NY, USA},
@@ -1401,6 +1406,7 @@ series = {CHI '26}
 author = {Wu, Millie Mengyuan and Jiang, Zhihan and Fan, Yuang and Feng, Richard and Dharmavaram, Sahiti and Polowitz, Mathew and Fallon, Shawn and Islam, Bashima and Benson, Lizbeth and Tung, Irene and Creswell, David and Xu, Xuhai},
 title = {MindfulAgents: Personalizing Mindfulness Meditation via an Expert-Aligned Multi-Agent System},
 year = {2026},
+month = {April},
 isbn = {9798400722783},
 publisher = {Association for Computing Machinery},
 address = {New York, NY, USA},
@@ -1476,14 +1482,19 @@ series = {CHI '26}
 }
 
 @article{fan_timesrl_2026,
- abstract = {Longitudinal passive sensing enables continuous health prediction, yet models often fail under cross-dataset distribution shifts. Traditional ML overfits cohort-specific artifacts, while Large Language Models (LLMs) struggle to reason reliably over long, heterogeneous time-series. We introduce TimeSRL, a two-stage LLM framework that routes predictions through an explicit semantic bottleneck. The model first abstracts raw signals into high-level natural language, then predicts behavioral outcomes from these abstractions alone. This forces the model to reason over semantic concepts that we argue generalize better than raw numbers. We optimize this process end-to-end using Group Relative Policy Optimization (GRPO) with Reinforcement Learning from Verifiable Rewards (RLVR), learning outcome-aligned abstractions without gold intermediate annotations. Instantiated on mental-health prediction, TimeSRL achieves state-of-the-art performance on a benchmark designed to stress-test cross-cohort generalization under a rigorous leave-one-dataset-out (LOSO) protocol, reducing mean absolute error (MAE) over strong non-LLM ML and LLM baselines by 3.1–10.1\% and 9.5–44.1\% for anxiety, and 3.2–9.6\% and 27.4–57.6\% for depression (all p < 0.05). TimeSRL significantly outperforms prior methods in cross-benchmark transfer across different sensing pipelines, rivaling its own within-domain performance without target-domain fine-tuning. These results demonstrate that semantic abstractions are reusable and point to a new direction for generalizable behavior modeling via RL-tuned LLMs.},
+ abstract = {Longitudinal passive sensing enables continuous health prediction, yet models often fail under cross-dataset distribution shifts. Traditional ML overfits cohort-specific artifacts, while Large Language Models (LLMs) struggle to reason reliably over long, heterogeneous time-series. We introduce TimeSRL, a two-stage LLM framework that routes predictions through an explicit semantic bottleneck. The model first abstracts raw signals into high-level natural language, then predicts behavioral outcomes from these abstractions alone. This forces the model to reason over semantic concepts that we argue generalize better than raw numbers. We optimize this process end-to-end using Group Relative Policy Optimization (GRPO) with Reinforcement Learning from Verifiable Rewards (RLVR), learning outcome-aligned abstractions without gold intermediate annotations. Instantiated on survey-based mental-health symptom-score estimation from passive sensing, TimeSRL achieves state-of-the-art performance on a benchmark designed to stress-test cross-cohort generalization under a rigorous leave-one-dataset-out (LOSO) protocol, reducing in-domain MAE over non-LLM baselines by a modest 3.1–10.1\% for anxiety and 3.2–9.6\% for depression, and over direct-prompting LLM baselines by a larger 9.5–44.1\% and 27.4–57.6\%, respectively (all ps<0.05). TimeSRL significantly outperforms prior methods in cross-benchmark transfer across different sensing pipelines, rivaling its own within-domain performance without target-domain fine-tuning. These results suggest that RL-learned semantic abstractions are reusable within the studied task family, and that extending TimeSRL to other behavior-modeling domains is a promising direction for future work.},
  author = {Fan, Yuang and Xu, Lilin and Wu, Millie Mengyuan and Nie, Jingping and Chen, Qingyu and Yang, Yuzhe and Zhang, Zhuo and Liu, Xin and Nepal, Subigya and Jiang, Xiaofan and Xu, Xuhai},
  journal = {Proceedings of the ACM on Interactive, Mobile, Wearable and Ubiquitous Technologies},
- doi = {10.48550/arXiv.2605.21295},
- eprint = {2605.21295},
- archiveprefix = {arXiv},
- title = {TimeSRL: Generalizable Time-Series Behavioral Modeling via Semantic RL-Tuned LLMs – A Case Study in Mental Health},
- url = {https://arxiv.org/abs/2605.21295},
+ publisher = {Association for Computing Machinery},
+ volume = {10},
+ number = {4},
+ articleno = {211},
+ pages = {1--47},
+ issn = {2474-9567},
+ doi = {10.1145/3857971},
+ title = {TimeSRL: Generalizable Time-Series Behavioral Modeling via Semantic RL-Tuned LLMs — A Case Study in Mental Health},
+ url = {https://doi.org/10.1145/3857971},
+ month = {December},
  year = {2026}
 }
 
@@ -1522,6 +1533,7 @@ series = {CHI '26}
  doi = {10.64898/2026.01.01.25342468},
  title = {Are older adults using ChatGPT for medical advice? Results from a cross-sectional survey study},
  url = {https://www.medrxiv.org/content/10.64898/2026.01.01.25342468v1},
+ month = {January},
  year = {2026}
 }
 
@@ -1623,6 +1635,7 @@ series = {CHI '26}
  archiveprefix = {arXiv},
  title = {From Packets to Patterns: Interpreting Encrypted Network Traffic as Longitudinal Behavioral Signals},
  url = {https://arxiv.org/abs/2605.01616},
+ month = {December},
  year = {2026}
 }
 
@@ -1665,6 +1678,7 @@ series = {CHI '26}
  archiveprefix = {arXiv},
  author = {Lilin Xu and Linyang He and Kaiyuan Hou and Yuang Fan and Minghui Zhao and Xuhai Xu and Xiaofan Jiang},
  eprint = {2610.27400},
+ month = {October},
  primaryclass = {cs.AI},
  title = {ProMemAgent: Long-Horizon Proactive Assistance with Context-Aware Prospective Memory from Sensory Perceptions},
  url = {https://arxiv.org/abs/2610.27400},
@@ -1675,6 +1689,7 @@ series = {CHI '26}
  author = {Jiang, Zhihan and Wu, Millie Mengyuan and Zou, Ruishi and Xu, Shiyu and Qian, Xun and Macmanus, Emma and Liao, Steven and Zhang, Ping and Yao, Bingsheng and Cheng, Tingyu and David, James L. and El-Bassel, Nabila and Mamykina, Lena and Levin, Frances R. and Sultan, Ryan and Wang, Dakuo and Xu, Xuhai},
  copyright = {arXiv.org perpetual, non-exclusive license},
  doi = {10.48550/ARXIV.2605.03882},
+ month = {September},
  publisher = {arXiv},
  title = {Deco: Extending Cherished Physical Objects into AI Companion Agents through Dual Embodiment},
  url = {https://arxiv.org/abs/2605.03882},
