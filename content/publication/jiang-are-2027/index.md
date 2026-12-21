@@ -24,8 +24,7 @@ date: '2027-01-01'
 publishDate: '2026-12-21T18:20:04.140115Z'
 publication_types:
 - paper-conference
-publication: '*Proceedings of the 2027 CHI Conference on Human Factors in Computing
-  Systems*'
+publication: 'Accepted at CHI 2027'
 links:
 - name: URL
   url: https://sea-lab.space/hci-portrait/
