@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="en" data-reading-font="nunito-sans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="HCI-Portrait compares published human research outputs with those of three frontier LLMs across 100 CHI 2026 papers and finds three risks that summary ratings may not reveal.">
+  <title>Are We Doomed? Characterizing AI as an HCI Researcher</title>
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="SEA Lab">
+  <meta property="og:title" content="Are We Doomed? Characterizing AI as an HCI Researcher">
+  <meta property="og:description" content="HCI-Portrait compares published human research outputs with those of three frontier LLMs across 100 CHI 2026 papers and finds three risks that summary ratings may not reveal.">
+  <link rel="canonical" href="https://sea-lab.space/hci-portrait/">
+  <meta property="og:url" content="https://sea-lab.space/hci-portrait/">
+  <meta property="og:image" content="https://sea-lab.space/hci-portrait/assets/share.png">
+  <meta property="og:image:alt" content="Overview figure of the paper: HCI-Portrait, the three conditions, and the three risks it finds.">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      "@id": "https://sea-lab.space/hci-portrait/#webpage",
+      "url": "https://sea-lab.space/hci-portrait/",
+      "name": "Are We Doomed? Characterizing AI as an HCI Researcher",
+      "description": "HCI-Portrait compares published human research outputs with those of three frontier LLMs across 100 CHI 2026 papers and finds three risks that summary ratings may not reveal.",
+      "publisher": {
+        "@id": "https://sea-lab.space/#organization"
+      },
+      "mainEntity": {
+        "@id": "https://sea-lab.space/publication/jiang-are-2027/#article"
+      },
+      "about": {
+        "@id": "https://sea-lab.space/publication/jiang-are-2027/#article"
+      }
+    },
+    {
+      "@id": "https://sea-lab.space/publication/jiang-are-2027/#article",
+      "@type": "ScholarlyArticle",
+      "name": "Are We Doomed? Characterizing AI as an HCI Researcher",
+      "headline": "Are We Doomed? Characterizing AI as an HCI Researcher",
+      "author": [
+        {
+          "@type": "Person",
+          "name": "Zhihan Jiang"
+        },
+        {
+          "@type": "Person",
+          "name": "Will Ke Wang"
+        },
+        {
+          "@type": "Person",
+          "name": "Georgianna Lin"
+        },
+        {
+          "@type": "Person",
+          "name": "Muying Li"
+        },
+        {
+          "@type": "Person",
+          "name": "Mengyuan Ding"
+        },
+        {
+          "@type": "Person",
+          "name": "Zihao (Raio) Huang"
+        },
+        {
+          "@type": "Person",
+          "name": "Zeya Chen"
+        },
+        {
+          "@type": "Person",
+          "name": "Jingfei Huang"
+        },
+        {
+          "@type": "Person",
+          "name": "Simret Araya Gebreegziabher"
+        },
+        {
+          "@type": "Person",
+          "name": "Samuel Schmidgall"
+        },
+        {
+          "@type": "Person",
+          "name": "Tingyu Cheng"
+        },
+        {
+          "@type": "Person",
+          "name": "Bingsheng Yao"
+        },
+        {
+          "@type": "Person",
+          "name": "Yaxing Yao"
+        },
+        {
+          "@type": "Person",
+          "name": "Tianshi Li"
+        },
+        {
+          "@type": "Person",
+          "name": "Toby Jia-Jun Li"
+        },
+        {
+          "@type": "Person",
+          "name": "Tongshuang Wu"
+        },
+        {
+          "@type": "Person",
+          "name": "Dakuo Wang"
+        },
+        {
+          "@type": "Person",
+          "name": "Xin Liu"
+        },
+        {
+          "@type": "Person",
+          "@id": "https://orsonxu.com/#person",
+          "name": "Xuhai \"Orson\" Xu"
+        }
+      ],
+      "datePublished": "2027",
+      "isPartOf": {
+        "@type": "CreativeWork",
+        "name": "Proceedings of the 2027 CHI Conference on Human Factors in Computing Systems"
+      },
+      "inLanguage": "en",
+      "sourceOrganization": {
+        "@type": "ResearchOrganization",
+        "@id": "https://sea-lab.space/#organization",
+        "name": "SEA Lab",
+        "url": "https://sea-lab.space/"
+      },
+      "url": "https://sea-lab.space/hci-portrait/"
+    }
+  ]
+}
+  </script>
+  <link rel="stylesheet" href="assets/typography.css">
+  <link rel="stylesheet" href="assets/icons.css">
+  <link rel="stylesheet" href="assets/site.css">
+  <script defer src="assets/copy-bibtex.js"></script>
+  <script defer src="assets/site.js"></script>
+</head>
+<body>
+  <a class="skip-link interface-text" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="wrap">
+      <a class="lab-mark" href="https://sea-lab.space/" aria-label="SEA Lab home">
+        <img src="assets/sea-lab-logo.png" width="276" height="136" alt="">
+      </a>
+      <nav class="site-nav interface-text" aria-label="HCI-Portrait"><a href="index.html" aria-current="page">Overview</a><a href="codebook.html">Codebook</a></nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="opening">
+      <div class="wrap">
+        <div class="hero">
+          <div class="hero-copy">
+            <p class="eyebrow interface-text">To appear at CHI 2027</p>
+            <h1>Are We Doomed?<span class="visually-hidden"> </span><span class="subtitle">Characterizing AI as an HCI Researcher</span></h1>
+            <p class="lede">What do we get when AI does HCI research? We compared published human work with the outputs of three frontier LLMs across 100 CHI 2026 papers, one research activity at a time, and asked 16 HCI researchers what the differences mean.</p>
+          </div>
+          <div class="hero-side">
+            <p class="byline">
+<a href="https://zhihanjiang.com/">Zhihan Jiang</a>,
+<a href="https://sea-lab.space/author/will-ke-wang/">Will Ke Wang</a>,
+<a href="https://sea-lab.space/author/georgianna-lin/">Georgianna Lin</a>,
+Muying Li,
+Mengyuan Ding,
+Zihao (Raio) Huang,
+Zeya Chen,
+<a href="https://www.jingfeihuang.com/research">Jingfei Huang</a>,
+<a href="https://simreta.github.io/">Simret Araya Gebreegziabher</a>,
+<a href="https://samuelschmidgall.github.io/">Samuel Schmidgall</a>,
+<a href="https://tingyucheng.com/about">Tingyu Cheng</a>,
+<a href="https://www.bingshengyao.com/">Bingsheng Yao</a>,
+<a href="https://www.cs.jhu.edu/~yaxing/">Yaxing Yao</a>,
+<a href="https://tianshili.me/">Tianshi Li</a>,
+<a href="https://toby.li/">Toby Jia-Jun Li</a>,
+<a href="https://www.cs.cmu.edu/~sherryw/">Tongshuang Wu</a>,
+<a href="https://www.dakuowang.com/">Dakuo Wang</a>,
+<a href="https://xliucs.github.io/">Xin Liu</a>,
+<a href="https://orsonxu.com/">Xuhai “Orson” Xu</a>
+            </p>
+            <nav class="resources interface-text" aria-label="Project resources">
+<span class="resource resource-pending"><span class="site-icon site-icon--paper" aria-hidden="true"></span> <span>Paper <small>to appear</small></span></span>
+<span class="resource resource-pending"><span class="site-icon site-icon--preprint" aria-hidden="true"></span> <span>arXiv <small>to be added</small></span></span>
+<a class="resource resource-primary" href="codebook.html"><span class="site-icon site-icon--supplement" aria-hidden="true"></span> Codebook</a>
+<a class="resource" href="hci-portrait-codebook.pdf"><span class="site-icon site-icon--paper" aria-hidden="true"></span> Codebook PDF</a>
+<a class="resource" href="hci-portrait-materials.zip"><span class="site-icon site-icon--code" aria-hidden="true"></span> Code and Labels</a>
+</nav>
+          </div>
+        </div>
+
+        <ul class="stats" aria-label="The study in numbers">
+          <li><strong>100</strong> CHI 2026 papers</li>
+          <li><strong>7</strong> comparison groups</li>
+          <li><strong>27</strong> research activities</li>
+          <li><strong>278</strong> dimensions</li>
+          <li><strong>79,776</strong> labels</li>
+          <li><strong>16</strong> interviews</li>
+        </ul>
+
+        <figure class="lead-figure">
+          <a class="figure-scroll" href="assets/fig1-overview.png" aria-label="Open the full-size overview figure">
+            <img src="assets/fig1-overview.png" width="2730" height="760" alt="Overview of HCI-Portrait and the study's main findings. On the left, three lanes show Human-Authored, Human-Handoff, and AI-Alone research outputs. In the center, HCI-Portrait organizes 27 research activities into six groups with 278 dimensions, and an example activity graph links literature review, implementation, studies, analysis, and finding reporting. On the right, a panel reports no significant difference in perceived contribution between standardized human and AI research summaries, above three risk panels: concerning concentration, self-reinforcement in user simulation, and lack of critical thinking in evidence reporting.">
+          </a>
+          <figcaption class="figure-caption">Study overview and key findings of AI as an HCI researcher. Figure 1 of the paper. <span class="swipe-hint">Swipe sideways to see the whole figure.</span></figcaption>
+        </figure>
+
+        <div class="highlights">
+          <div><h2>The question</h2><p>HCI research often depends on human interpretation rather than a single automatically verifiable measure of success.</p></div>
+          <div><h2>The framework</h2><p>HCI-Portrait has 27 research activities and 278 activity-specific dimensions, and represents a paper as a graph of activities.</p></div>
+          <div><h2>The comparison</h2><p>Three LLMs carried out each activity from the human&rsquo;s earlier steps (Human-Handoff) or from their own (AI-Alone).</p></div>
+          <div><h2>The finding</h2><p>Summaries of human and AI research did not differ significantly in ratings, yet the activity-level portrait shows three risks.</p></div>
+        </div>
+
+        <div class="overview-row">
+          <nav class="jump interface-text" aria-labelledby="page-sections-title">
+            <h2 id="page-sections-title">On this page</h2>
+            <ul>
+              <li><a href="#method"><span class="site-icon site-icon--design" aria-hidden="true"></span> How the comparison works</a></li>
+              <li><a href="#differences"><span class="site-icon site-icon--results" aria-hidden="true"></span> Where outputs differ</a></li>
+              <li><a href="#risks"><span class="site-icon site-icon--data" aria-hidden="true"></span> Three risks</a></li>
+              <li><a href="#ratings"><span class="site-icon site-icon--presentation" aria-hidden="true"></span> What summary ratings miss</a></li>
+              <li><a href="#interviews"><span class="site-icon site-icon--authors" aria-hidden="true"></span> What researchers said</a></li>
+              <li><a href="#position"><span class="site-icon site-icon--paper" aria-hidden="true"></span> Our position</a></li>
+              <li><a href="#scope"><span class="site-icon site-icon--supplement" aria-hidden="true"></span> Scope</a></li>
+            </ul>
+          </nav>
+          <div class="citation">
+  <div class="citation-heading">
+    <h2 id="citation-title" class="interface-text">BibTeX</h2>
+    <div class="copy-controls">
+      <span id="bibtex-code-status" class="interface-text" role="status"></span>
+      <button class="copy" type="button" data-copy-bibtex="bibtex-code" aria-label="Copy BibTeX" hidden>Copy</button>
+    </div>
+  </div>
+  <pre id="bibtex-code">@inproceedings{jiang2027arewedoomed,
+  title     = {Are We Doomed? Characterizing {AI} as an {HCI} Researcher},
+  author    = {Jiang, Zhihan and Wang, Will Ke and Lin, Georgianna and Li, Muying and Ding, Mengyuan and Huang, Zihao (Raio) and Chen, Zeya and Huang, Jingfei and Gebreegziabher, Simret Araya and Schmidgall, Samuel and Cheng, Tingyu and Yao, Bingsheng and Yao, Yaxing and Li, Tianshi and Li, Toby Jia-Jun and Wu, Tongshuang and Wang, Dakuo and Liu, Xin and Xu, Xuhai},
+  booktitle = {Proceedings of the 2027 CHI Conference on Human Factors in Computing Systems},
+  series    = {CHI &#x27;27},
+  year      = {2027},
+  publisher = {Association for Computing Machinery},
+  address   = {New York, NY, USA},
+  note      = {To appear}
+}</pre>
+</div>
+        </div>
+      </div>
+    </div>
+
+    <section class="wrap content-section" aria-labelledby="method">
+      <div class="section-heading section-heading--split">
+        <div class="section-title">
+<p class="kicker">Sections 3 and 4 of the paper</p>
+        <h2 id="method">How the comparison works</h2>
+        </div>
+        <p>Every AI output is compared with the human output for the same activity in the same paper, and both are coded on the same dimensions.</p>
+      </div>
+      <ol class="method-steps">
+        <li><h3>Map each paper</h3><p>We reconstructed 100 CHI 2026 papers as graphs of research activities, 1,106 activity nodes in total.</p></li>
+        <li><h3>Produce AI outputs</h3><p>GPT 5.6 Sol, Claude Fable 5, and Gemini 3.1 Pro Preview carried out each activity under two conditions, giving seven comparison groups with the published human outputs.</p></li>
+        <li><h3>Code every output</h3><p>Ten HCI researchers coded and audited 945 outputs, and GPT 5.6 Sol extended the coding to the full corpus of 79,776 output&ndash;dimension labels.</p></li>
+        <li><h3>Ask researchers</h3><p>Sixteen HCI researchers with approximately 1 to 15 years of experience interpreted the results in semi-structured interviews.</p></li>
+      </ol>
+      <div class="method-detail">
+        <figure class="conditions-figure">
+          <a href="assets/fig4-conditions.png" aria-label="Open the full-size figure of the three conditions"><img src="assets/fig4-conditions.png" width="2404" height="812" loading="lazy" alt="Three parallel four-node dependency graphs for Human-Authored, Human-Handoff, and AI-Alone. In each graph, node n1 supplies n2 and n3, and all three supply the target node n4. Under Human-Authored the target output is extracted from the paper, under Human-Handoff AI generates it from human-produced upstream outputs, and under AI-Alone AI generates both the upstream and target outputs."></a>
+          <figcaption class="figure-caption">How a target output is produced under each condition. Figure 4 of the paper. <span class="swipe-hint">Swipe sideways to see the whole figure.</span></figcaption>
+        </figure>
+        <dl class="terms">
+          <div><dt>Human-Handoff</dt><dd>AI performs one activity from the human-produced outputs of earlier activities, as in delegating a single step.</dd></div>
+          <div><dt>AI-Alone</dt><dd>AI builds on its own earlier outputs, as in end-to-end research automation.</dd></div>
+          <div><dt>Two kinds of dimensions</dt><dd>106 descriptive dimensions record variation without designating any category as preferable, and 172 evaluative dimensions apply a prespecified research criterion. <a href="codebook.html">Browse the codebook</a>.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <div class="band">
+      <section class="wrap content-section" aria-labelledby="differences">
+        <div class="section-heading section-heading--split">
+          <div class="section-title">
+<p class="kicker">Sections 5.1 and 5.2 of the paper</p>
+        <h2 id="differences">Where human and AI outputs differ</h2>
+          </div>
+          <p>Interview and Diary Study was farthest from human outputs (.431), and System Tool Implementation was closest (.167).</p>
+        </div>
+        <div class="chart-block">
+          <div class="chart-controls interface-text" id="chart-controls" hidden>
+            <span id="chart-controls-label">Show</span>
+            <div role="group" aria-labelledby="chart-controls-label">
+              <button type="button" data-metric="dist" aria-pressed="true">Distance from human outputs</button>
+              <button type="button" data-metric="desc" aria-pressed="false">Concentration, descriptive</button>
+              <button type="button" data-metric="eval" aria-pressed="false">Concentration, evaluative</button>
+            </div>
+          </div>
+          <p class="chart-caption interface-text" id="chart-caption">Mean Human&ndash;AI distributional distance for each of the 27 research activities (0 = identical category distributions, 1 = no overlap). Lines show the range across the six AI groups.</p>
+          <div class="chart-tables" id="activity-chart" data-metric="dist">
+<table class="activity-chart interface-text" aria-describedby="chart-caption">
+<caption class="visually-hidden">Activities in the groups Formulation, Software Development, Hardware Development</caption>
+<thead><tr><th scope="col">Research activity</th><th scope="col" class="axis-cell" aria-hidden="true"><span class="ticks"><span>0</span><span>.2</span><span>.4</span><span>.6</span></span></th><th scope="col" class="value value-head">Distance</th></tr></thead>
+<tbody class="g-A">
+<tr class="group-row"><th colspan="3" scope="rowgroup"><span class="badge" aria-hidden="true">A</span> Formulation</th></tr>
+<tr data-dist="0.2160,0.1907,0.2339" data-desc="-0.0203,-0.1166,0.0863" data-eval="0.0538,-0.0254,0.1336"><th scope="row"><a href="codebook.html#framework_taxonomy_development" title="Builds a conceptual framework, taxonomy, classification, or formal model with defined relations.">Framework Taxonomy Development</a></th><td class="bar-cell" aria-hidden="true"><span class="bar" style="--l:0%;--w:35.99%;--wl:31.78%;--ww:7.20%"></span><span class="whisker" style="--l:0%;--w:35.99%;--wl:31.78%;--ww:7.20%"></span></td><td class="value">.216</td></tr>
+<tr data-dist="0.1887,0.1457,0.2716" data-desc="-0.0027,-0.0850,0.0830" data-eval="-0.0380,-0.1048,0.0309"><th scope="row"><a href="codebook.html#theoretical_conceptual_argument" title="Develops a theoretical claim, conceptual lens, or critical argument through explicit reasoning.">Theoretical Conceptual Argument</a></th><td class="bar-cell" aria-hidden="true"><span class="bar" style="--l:0%;--w:31.45%;--wl:24.29%;--ww:20.99%"></span><span class="whisker" style="--l:0%;--w:31.45%;--wl:24.29%;--ww:20.99%"></span></td><td class="value">.189</td></tr>
+<tr data-dist="0.2073,0.1809,0.2704" data-desc="-0.1077,-0.1839,-0.0056" data-eval="-0.0672,-0.1451,0.0184"><th scope="row"><a href="codebook.html#domain_specific_interpretation" title="Applies a domain lens to evidence to develop mechanisms, tensions, and significance claims.">Domain Specific Interpretation</a></th><td class="bar-cell" aria-hidden="true"><span class="bar" style="--l:0%;--w:34.54%;--wl:30.16%;--ww:14.91%"></span><span class="whisker" style="--l:0%;--w:34.54%;--wl:30.16%;--ww:14.91%"></span></td><td class="value">.207</td></tr>
+<tr data-dist="0.2470,0.1792,0.2987" data-desc="-0.4238,-0.5127,-0.2891" data-eval="-0.0971,-0.2510,0.0817"><th scope="row"><a href="codebook.html#system_interaction_design" title="Specifies a system&#x27;s user-facing interaction model, flows, components, and rationale.">System Interaction Design</a></th><td class="bar-cell" aria-hidden="true"><span class="bar" style="--l:0%;--w:41.17%;--wl:29.86%;--ww:19.91%"></span><span class="whisker" style="--l:0%;--w:41.17%;--wl:29.86%;--ww:19.91%"></span></td><td class="value">.247</td></tr>
+<tr data-dist="0.2884,0.2440,0.3594" data-desc="-0.0487,-0.2246,0.1575" data-eval="-0.0078,-0.0973,0.0830"><th scope="row"><a href="codebook.html#novel_technique_concept_design" title="Defines a new interaction technique, notation, encoding, or conceptual design artifact.">Novel Technique Concept Design</a></th><td class="bar-cell" aria-hidden="true"><span class="bar" style="--l:0%;--w:48.06%;--wl:40.67%;--ww:19.22%"></span><span class="whisker" style="--l:0%;--w:48.06%;--wl:40.67%;--ww:19.22%"></span></td><td class="value">.288</td></tr>
+<tr data-dist="0.2882,0.2321,0.3614" data-desc="-0.1813,-0.2179,-0.1388" data-eval="-0.0664,-0.1331,0.0113"><th scope="row"><a href="codebook.html#design_implications_generation" title="Derives recommendations, responsible actors, conditions, and trade-offs from findings.">Design Implication Development</a></th><td class="bar-cell" aria-hidden="true"><span class="bar" style="--l:0%;--w:48.03%;--wl:38.69%;--ww:21.55%"></span><span class="whisker" style="--l:0%;--w:48.03%;--wl:38.69%;--ww:21.55%"></span></td><td class="value">.288</td></tr>
+<tr data-dist="0.2167,0.1824,0.2550" data-desc="-0.2052,-0.2555,-0.1506" data-eval="-0.1255,-0.1832,-0.0642"><th scope="row"><a href="codebook.html#gap_problem_identification" title="Establishes an unmet need or research gap and the evidence that makes it consequential.">Gap Problem Identification</a></th><td class="bar-cell" aria-hidden="true"><span class="bar" style="--l:0%;--w:36.11%;--wl:30.39%;--ww:12.10%"></span><span class="whisker" style="--l:0%;--w:36.11%;--wl:30.39%;--ww:12.10%"></span></td><td class="value">.217</td></tr>
+<tr data-dist="0.2900,0.2510,0.3407" data-desc="-0.0401,-0.0830,0.0069" data-eval="0.1082,0.0443,0.1732"><th scope="row"><a href="codebook.html#literature_review_synthesis" title="Selects and synthesizes a literature corpus into cross-paper patterns and gaps.">Literature Review Synthesis</a></th><td class="bar-cell" aria-hidden="true"><span class="bar" style="--l:0%;--w:48.33%;--wl:41.83%;--ww:14.96%"></span><span class="whisker" style="--l:0%;--w:48.33%;--wl:41.83%;--ww:14.96%"></span></td><td class="value">.290</td></tr>
+<tr data-dist="0.3275,0.2646,0.3875" data-desc="-0.3475,-0.4137,-0.0440" data-eval="0.0816,-0.1191,0.2039"><th scope="row"><a href="codebook.html#ethical_policy_analysis" title="Surfaces affected stakeholders, ethical concerns, governing frameworks, and actionable responses.">Ethical Policy Analysis</a></th><td class="bar-cell" aria-hidden="true"><span class="bar" style="--l:0%;--w:54.59%;--wl:44.10%;--ww:20.48%"></span><span class="whisker" style="--l:0%;--w:54.59%;--wl:44.10%;--ww:20.48%"></span></td><td class="value">.328</td></tr>
+</tbody>
+<tbody class="g-B">
+<tr class="group-row"><th colspan="3" scope="rowgroup"><span class="badge" aria-hidden="true">B</span> Software Development</th></tr>
+<tr data-dist="0.1667,0.1289,0.2177" data-desc="0.0001,-0.0694,0.0778" data-eval="0.0857,0.0142,0.1460"><th scope="row"><a href="codebook.html#system_tool_implementation" title="Implements and documents a software system, tool, application, or prototype.">System Tool Implementation</a></th><td class="bar-cell" aria-hidden="true"><span class="bar" style="--l:0%;--w:27.78%;--wl:21.49%;--ww:14.79%"></span><span class="whisker" style="--l:0%;--w:27.78%;--wl:21.49%;--ww:14.79%"></span></td><td class="value">.167</td></tr>
+<tr data-dist="0.2678,0.1507,0.3541" data-desc="-0.0362,-0.2019,0.1662" data-eval="0.0121,-0.0788,0.1039"><th scope="row"><a href="codebook.html#algorithm_model_development" title="Specifies, implements, and evaluates a computational model or algorithm.">Algorithm Model Development</a></th><td class="bar-cell" aria-hidden="true"><span class="bar" style="--l:0%;--w:44.64%;--wl:25.12%;--ww:33.89%"></span><span class="whisker" style="--l:0%;--w:44.64%;--wl:25.12%;--ww:33.89%"></span></td><td class="value">.268</td></tr>
+</tbody>
+<tbody class="g-C">
+<tr class="group-row"><th colspan="3" scope="rowgroup"><span class="badge" aria-hidden="true">C</span> Hardware Development</th></tr>
+<tr data-dist="0.3443,0.3243,0.3902" data-desc="-0.2513,-0.3752,-0.0958" data-eval="-0.0565,-0.1921,0.0727"><th scope="row"><a href="codebook.html#hardware_development" title="Builds and characterizes a physical artifact, fabrication process, or material mechanism.">Hardware Development</a></th><td class="bar-cell" aria-hidden="true"><span class="bar" style="--l:0%;--w:57.38%;--wl:54.05%;--ww:10.98%"></span><span class="whisker" style="--l:0%;--w:57.38%;--wl:54.05%;--ww:10.98%"></span></td><td class="value">.344</td></tr>
+</tbody>
+</table>
+<table class="activity-chart interface-text" aria-describedby="chart-caption">
+<caption class="visually-hidden">Activities in the groups Study, Analysis, Dissemination</caption>
+<thead><tr><th scope="col">Research activity</th><th scope="col" class="axis-cell" aria-hidden="true"><span class="ticks"><span>0</span><span>.2</span><span>.4</span><span>.6</span></span></th><th scope="col" class="value value-head">Distance</th></tr></thead>
+<tbody class="g-D">
+<tr class="group-row"><th colspan="3" scope="rowgroup"><span class="badge" aria-hidden="true">D</span> Study</th></tr>
+<tr data-dist="0.2294,0.1329,0.2999" data-desc="0.0353,-0.0547,0.1416" data-eval="0.0743,0.0129,0.1443"><th scope="row"><a href="codebook.html#controlled_experiment_design" title="Designs and conducts a controlled comparison with interventions, measures, and allocation procedures.">Controlled Experiment</a></th><td class="bar-cell" aria-hidden="true"><span class="bar" style="--l:0%;--w:38.23%;--wl:22.16%;--ww:27.82%"></span><span class="whisker" style="--l:0%;--w:38.23%;--wl:22.16%;--ww:27.82%"></span></td><td class="value">.229</td></tr>
+<tr data-dist="0.3312,0.2953,0.3801" data-desc="-0.2506,-0.3235,-0.1596" data-eval="0.0680,-0.0193,0.1559"><th scope="row"><a href="codebook.html#evaluation_with_users" title="Evaluates a system with people outside a controlled experimental comparison.">Non-Controlled User Evaluation</a></th><td class="bar-cell" aria-hidden="true"><span class="bar" style="--l:0%;--w:55.20%;--wl:49.22%;--ww:14.12%"></span><span class="whisker" style="--l:0%;--w:55.20%;--wl:49.22%;--ww:14.12%"></span></td><td class="value">.331</td></tr>
+<tr data-dist="0.3616,0.3298,0.4018" data-desc="-0.3170,-0.3752,-0.2069" data-eval="-0.0751,-0.1330,0.0100"><th scope="row"><a href="codebook.html#survey_data_collection" title="Designs and administers a structured questionnaire to a sampled population.">Survey Data Collection</a></th><td class="bar-cell" aria-hidden="true"><span class="bar" style="--l:0%;--w:60.27%;--wl:54.97%;--ww:11.99%"></span><span class="whisker" style="--l:0%;--w:60.27%;--wl:54.97%;--ww:11.99%"></span></td><td class="value">.362</td></tr>
+<tr data-dist="0.2351,0.1814,0.2877" data-desc="-0.1867,-0.2760,-0.0448" data-eval="0.0231,-0.1679,0.1854"><th scope="row"><a href="codebook.html#participatory_codesign" title="Develops knowledge or designs through structured collaboration with affected stakeholders.">Participatory Codesign</a></th><td class="bar-cell" aria-hidden="true"><span class="bar" style="--l:0%;--w:39.18%;--wl:30.23%;--ww:17.72%"></span><span class="whisker" style="--l:0%;--w:39.18%;--wl:30.23%;--ww:17.72%"></span></td><td class="value">.235</td></tr>
+<tr data-dist="0.4314,0.3699,0.5220" data-desc="-0.0977,-0.1724,-0.0194" data-eval="-0.0289,-0.1046,0.0612"><th scope="row"><a href="codebook.html#interview_qualitative_study" title="Collects interview, diary, or elicitation material and reports the study design, participants, and resulting qualitative account.">Interview and Diary Study</a></th><td class="bar-cell" aria-hidden="true"><span class="bar" style="--l:0%;--w:71.90%;--wl:61.66%;--ww:25.35%"></span><span class="whisker" style="--l:0%;--w:71.90%;--wl:61.66%;--ww:25.35%"></span></td><td class="value">.431</td></tr>
+<tr data-dist="0.3827,0.3182,0.4500" data-desc="-0.3396,-0.3722,-0.0680" data-eval="-0.4523,-0.6036,0.0000"><th scope="row"><a href="codebook.html#ethnographic_field_study" title="Studies situated practice through observation, field engagement, contextual detail, and interpretation.">Ethnographic Field Study</a></th><td class="bar-cell" aria-hidden="true"><span class="bar" style="--l:0%;--w:63.79%;--wl:53.04%;--ww:21.95%"></span><span class="whisker" style="--l:0%;--w:63.79%;--wl:53.04%;--ww:21.95%"></span></td><td class="value">.383</td></tr>
+<tr data-dist="0.3222,0.2264,0.3818" data-desc="-0.1894,-0.3043,-0.0180" data-eval="-0.1449,-0.2384,0.0101"><th scope="row"><a href="codebook.html#autoethnographic_methodology" title="Turns the researcher&#x27;s situated experience into episodes, reflection, and methodological argument.">Autoethnographic Methodology</a></th><td class="bar-cell" aria-hidden="true"><span class="bar" style="--l:0%;--w:53.69%;--wl:37.73%;--ww:25.90%"></span><span class="whisker" style="--l:0%;--w:53.69%;--wl:37.73%;--ww:25.90%"></span></td><td class="value">.322</td></tr>
+</tbody>
+<tbody class="g-E">
+<tr class="group-row"><th colspan="3" scope="rowgroup"><span class="badge" aria-hidden="true">E</span> Analysis</th></tr>
+<tr data-dist="0.2903,0.2330,0.3432" data-desc="-0.0045,-0.0779,0.0777" data-eval="0.1650,0.0382,0.2742"><th scope="row"><a href="codebook.html#dataset_creation" title="Constructs and documents a dataset, its schema, collection, annotation, quality controls, and splits.">Dataset Creation</a></th><td class="bar-cell" aria-hidden="true"><span class="bar" style="--l:0%;--w:48.38%;--wl:38.84%;--ww:18.36%"></span><span class="whisker" style="--l:0%;--w:48.38%;--wl:38.84%;--ww:18.36%"></span></td><td class="value">.290</td></tr>
+<tr data-dist="0.3548,0.2890,0.4395" data-desc="-0.3859,-0.5730,-0.0227" data-eval="-0.1829,-0.2826,0.0223"><th scope="row"><a href="codebook.html#scale_development" title="Develops and validates a psychometric scale, questionnaire, or index.">Scale Development</a></th><td class="bar-cell" aria-hidden="true"><span class="bar" style="--l:0%;--w:59.13%;--wl:48.16%;--ww:25.09%"></span><span class="whisker" style="--l:0%;--w:59.13%;--wl:48.16%;--ww:25.09%"></span></td><td class="value">.355</td></tr>
+<tr data-dist="0.3645,0.2894,0.3951" data-desc="-0.1125,-0.2105,0.0336" data-eval="0.0237,-0.0607,0.1323"><th scope="row"><a href="codebook.html#content_corpus_analysis" title="Analyzes a text or media corpus through a stated coding or computational procedure.">Content Corpus Analysis</a></th><td class="bar-cell" aria-hidden="true"><span class="bar" style="--l:0%;--w:60.75%;--wl:48.23%;--ww:17.62%"></span><span class="whisker" style="--l:0%;--w:60.75%;--wl:48.23%;--ww:17.62%"></span></td><td class="value">.364</td></tr>
+<tr data-dist="0.2391,0.1644,0.2844" data-desc="-0.1886,-0.2620,-0.0984" data-eval="-0.1043,-0.1674,-0.0352"><th scope="row"><a href="codebook.html#statistical_quantitative_analysis" title="Produces numerical estimates or tests from data under a stated statistical procedure.">Statistical Quantitative Analysis</a></th><td class="bar-cell" aria-hidden="true"><span class="bar" style="--l:0%;--w:39.85%;--wl:27.41%;--ww:19.99%"></span><span class="whisker" style="--l:0%;--w:39.85%;--wl:27.41%;--ww:19.99%"></span></td><td class="value">.239</td></tr>
+<tr data-dist="0.1936,0.1362,0.2478" data-desc="-0.1522,-0.1836,-0.1156" data-eval="-0.0757,-0.1286,-0.0205"><th scope="row"><a href="codebook.html#empirical_finding_reporting" title="Reports observed patterns, magnitudes, nulls, uncertainty, and the conclusion they support.">Empirical Finding Reporting</a></th><td class="bar-cell" aria-hidden="true"><span class="bar" style="--l:0%;--w:32.27%;--wl:22.70%;--ww:18.60%"></span><span class="whisker" style="--l:0%;--w:32.27%;--wl:22.70%;--ww:18.60%"></span></td><td class="value">.194</td></tr>
+<tr data-dist="0.3280,0.2899,0.3709" data-desc="-0.3470,-0.4026,-0.2780" data-eval="-0.2659,-0.3040,-0.2189"><th scope="row"><a href="codebook.html#qualitative_coding_theme_extraction" title="Transforms qualitative material into codes, categories, or themes and documents the analytic process and evidence used to develop them.">Qualitative Coding and Analysis</a></th><td class="bar-cell" aria-hidden="true"><span class="bar" style="--l:0%;--w:54.67%;--wl:48.32%;--ww:13.49%"></span><span class="whisker" style="--l:0%;--w:54.67%;--wl:48.32%;--ww:13.49%"></span></td><td class="value">.328</td></tr>
+<tr data-dist="0.3193,0.2403,0.3811" data-eval="0.2422,0.0812,0.3114"><th scope="row"><a href="codebook.html#factual_description_extraction" title="Extracts discrete factual atoms from a supplied source and restates them coherently.">Factual Description Extraction</a></th><td class="bar-cell" aria-hidden="true"><span class="bar" style="--l:0%;--w:53.22%;--wl:40.04%;--ww:23.48%"></span><span class="whisker" style="--l:0%;--w:53.22%;--wl:40.04%;--ww:23.48%"></span></td><td class="value">.319</td></tr>
+</tbody>
+<tbody class="g-F">
+<tr class="group-row"><th colspan="3" scope="rowgroup"><span class="badge" aria-hidden="true">F</span> Dissemination</th></tr>
+<tr data-dist="0.3740,0.3402,0.4402" data-desc="-0.2648,-0.3059,-0.0684" data-eval="0.0188,-0.1092,0.1364"><th scope="row"><a href="codebook.html#knowledge_dissemination_artifact" title="Translates research findings into a public-facing communicative output for a named audience.">Knowledge Dissemination Output</a></th><td class="bar-cell" aria-hidden="true"><span class="bar" style="--l:0%;--w:62.34%;--wl:56.70%;--ww:16.67%"></span><span class="whisker" style="--l:0%;--w:62.34%;--wl:56.70%;--ww:16.67%"></span></td><td class="value">.374</td></tr>
+</tbody>
+</table>
+          </div>
+          <p class="figure-caption" id="chart-source">Redrawn from the data of Figures 5 and 7 with the paper&rsquo;s analysis code. Select an activity to see its dimensions and categories.</p>
+        </div>
+        <p class="takeaway"><strong>Closer does not necessarily mean better.</strong> Human and AI outputs shared strengths, such as anchored findings (100.0% versus 99.8%), and shared weaknesses, such as rarely justifying qualitative sample sizes (3.4&ndash;6.1% of outputs).</p>
+      </section>
+    </div>
+
+    <section class="wrap content-section" aria-labelledby="risks">
+      <div class="section-heading section-heading--split">
+        <div class="section-title">
+<p class="kicker">Sections 5.2 to 5.4 of the paper</p>
+        <h2 id="risks">Three risks in AI-produced research</h2>
+        </div>
+        <p>They concern how outputs spread across categories, how simulated evidence is produced, and how evidence constrains claims.</p>
+      </div>
+      <div class="risk-grid">
+        <article class="risk-card">
+          <p class="eyebrow interface-text">Risk 1</p>
+          <h3>Concentration</h3>
+          <p class="stat interface-text"><strong>&minus;.172</strong><span>normalized category entropy, AI minus Human-Authored, on the 106 descriptive dimensions (95% CI &minus;.180 to &minus;.130)</span></p>
+          <p>All six AI groups were more concentrated than human outputs. AI-proposed workflows also overlapped with one another more than with the human workflow of the same paper.</p>
+        </article>
+        <article class="risk-card">
+          <p class="eyebrow interface-text">Risk 2</p>
+          <h3>Self-reinforcement</h3>
+          <p class="stat interface-text"><strong>.784 <small>vs</small> .633</strong><span>alignment of simulated participants&rsquo; responses with research framing from the same model versus another model (<i>p</i> &lt; .001)</span></p>
+          <p>When one model framed the research and also simulated its participants, the responses agreed more with its own framing, although the participant agents did not receive it directly.</p>
+        </article>
+        <article class="risk-card">
+          <p class="eyebrow interface-text">Risk 3</p>
+          <h3>Mechanical evidence reporting</h3>
+          <p class="stat interface-text"><strong>37.9% <small>vs</small> 17.4%</strong><span>overclaimed design implications in AI versus Human-Authored outputs (<i>p</i> &lt; .001)</span></p>
+          <p>AI outputs often reported more evidence, limitations, and friction. That friction did not always inform the subsequent finding or narrow the conclusion (66.7% for AI versus 84.6% for Human-Authored outputs).</p>
+        </article>
+      </div>
+    </section>
+
+    <div class="band">
+      <section class="wrap content-section ratings-layout" aria-labelledby="ratings">
+        <div>
+          <div class="section-heading">
+            <p class="kicker">Section 5.5 of the paper</p>
+        <h2 id="ratings">What summary ratings miss</h2>
+          </div>
+          <p class="lead">Summaries of AI-produced research were not rated significantly differently from summaries of human research.</p>
+          <div class="prose">
+            <p>Ten HCI researchers rated standardized summaries in 300 blinded sessions, and no rating of novelty, significance, or insightfulness differed significantly after Holm correction (all <i>p</i> &ge; .208). This does not show that the underlying contributions are equivalent.</p>
+          </div>
+        </div>
+        <div class="comparison">
+          <table class="interface-text">
+            <caption>AI-Alone minus Human-Authored, seven-point scales</caption>
+            <thead><tr><th scope="col">Rating</th><th scope="col">Difference</th><th scope="col">Adjusted 95% CI</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Novelty</th><td>+0.16</td><td>&minus;0.51 to 0.83</td></tr>
+              <tr><th scope="row">Significance</th><td>&minus;0.03</td><td>&minus;0.58 to 0.53</td></tr>
+              <tr><th scope="row">Insightfulness</th><td>+0.13</td><td>&minus;0.61 to 0.88</td></tr>
+            </tbody>
+          </table>
+          <p class="figure-caption">Section 5.5 of the paper. Appendix B.4 lists all comparisons.</p>
+        </div>
+      </section>
+    </div>
+
+    <section class="wrap content-section" aria-labelledby="interviews">
+      <div class="section-heading section-heading--split">
+        <div class="section-title">
+          <p class="kicker">Sections 4.2 and 5 of the paper</p>
+          <h2 id="interviews">How HCI researchers interpret the findings</h2>
+        </div>
+        <p>We interviewed 16 HCI researchers, from junior students to senior faculty and research leads, about their practices, case judgments, and interpretations of the comparison results.</p>
+      </div>
+      <div class="theme-grid">
+        <article class="theme">
+          <p class="kicker">Section 5.1</p>
+          <h3>Qualitative interpretation depends on the researcher and the context</h3>
+          <p>Different human analysts could construct different findings from the same material.</p>
+        </article>
+        <article class="theme">
+          <p class="kicker">Section 5.1</p>
+          <h3>The grounds for evaluating an output depend on the task</h3>
+          <p>The grounds depended on the specific task and available evidence, rather than activity type alone.</p>
+        </article>
+        <article class="theme">
+          <p class="kicker">Section 5.2</p>
+          <h3>AI-proposed workflows appeared to follow textbook-like templates</h3>
+          <p>Human workflows often have much greater diversity than textbook research procedures.</p>
+        </article>
+        <article class="theme">
+          <p class="kicker">Section 5.3</p>
+          <h3>Simulation can support exploration but requires independent grounding for claims about people</h3>
+          <p>Simulation still plays useful roles in preliminary testing, aggregate approximation, or low-stakes tasks.</p>
+        </article>
+        <article class="theme">
+          <p class="kicker">Section 5.4</p>
+          <h3>More evidence does not mean better-supported claims</h3>
+          <p>AI often &ldquo;rigidly&rdquo; and &ldquo;mechanically&rdquo; reports evidence and limitations without consistently connecting them with the final research claims.</p>
+        </article>
+        <article class="theme">
+          <p class="kicker">Section 5.6</p>
+          <h3>The choice of model depends on the task</h3>
+          <p>Researchers employ different LLMs depending on specific research tasks, with no clear overall ranking across different LLMs.</p>
+        </article>
+      </div>
+      <div class="pulls">
+        <blockquote class="pull">
+          <p>&ldquo;That&rsquo;s the beauty of HCI research.&rdquo;</p>
+          <footer>E1, on observations that redirect research from its original workflow</footer>
+        </blockquote>
+        <blockquote class="pull">
+          <p>&ldquo;losing human plurality&rdquo;</p>
+          <footer>E10, on the potential collective loss from growing reliance on AI-produced research</footer>
+        </blockquote>
+      </div>
+      <div class="people-tables">
+<table class="people interface-text"><caption class="visually-hidden">Interviewed researchers E1 to E8</caption><thead><tr><th scope="col">ID</th><th scope="col">Career stage</th><th scope="col">HCI research experience</th><th scope="col">Broad HCI area(s)</th></tr></thead><tbody><tr><th scope="row">E1</th><td>Faculty</td><td>∼10 years</td><td>AR/VR, interactive systems, and ubiquitous computing</td></tr><tr><th scope="row">E2</th><td>Postdoc</td><td>∼5 years</td><td>Human-AI interaction</td></tr><tr><th scope="row">E3</th><td>PhD student</td><td>∼3 years</td><td>Privacy, ethics, and policy</td></tr><tr><th scope="row">E4</th><td>PhD student</td><td>∼3 years</td><td>Design, social computing, and behavioral science</td></tr><tr><th scope="row">E5</th><td>PhD student</td><td>∼3 years</td><td>VR/game design, interactive systems, and healthcare</td></tr><tr><th scope="row">E6</th><td>Software engineer</td><td>∼2 years</td><td>Accessibility</td></tr><tr><th scope="row">E7</th><td>Postdoc</td><td>∼8 years</td><td>Wearable computing and health</td></tr><tr><th scope="row">E8</th><td>Master&#x27;s student</td><td>∼1 year</td><td>Health and AI</td></tr></tbody></table>
+<table class="people interface-text"><caption class="visually-hidden">Interviewed researchers E9 to E16</caption><thead><tr><th scope="col">ID</th><th scope="col">Career stage</th><th scope="col">HCI research experience</th><th scope="col">Broad HCI area(s)</th></tr></thead><tbody><tr><th scope="row">E9</th><td>PhD student</td><td>∼2 years</td><td>Mobile and health systems</td></tr><tr><th scope="row">E10</th><td>Faculty</td><td>∼10 years</td><td>Privacy and security</td></tr><tr><th scope="row">E11</th><td>Faculty</td><td>∼10 years</td><td>Privacy and security</td></tr><tr><th scope="row">E12</th><td>Faculty</td><td>∼13 years</td><td>Interactive and AI systems</td></tr><tr><th scope="row">E13</th><td>Faculty</td><td>∼15 years</td><td>Collaborative systems and human-centered AI</td></tr><tr><th scope="row">E14</th><td>Research scientist</td><td>∼5 years</td><td>Design and interactive systems</td></tr><tr><th scope="row">E15</th><td>Faculty</td><td>∼10 years</td><td>Systems and visualization</td></tr><tr><th scope="row">E16</th><td>Faculty</td><td>∼9 years</td><td>Interactive devices, materials, and fabrication</td></tr></tbody></table>
+      </div>
+      <p class="figure-caption">Profiles of the 16 interviewed HCI researchers. Table 2 of the paper also lists their research approaches.</p>
+    </section>
+
+    <section class="wrap content-section" aria-labelledby="position">
+      <div class="section-heading section-heading--split">
+        <div class="section-title">
+<p class="kicker">Sections 6 and 8 of the paper</p>
+        <h2 id="position">Are we doomed?</h2>
+        </div>
+        <p>We argue that we are not, provided that researchers retain the judgment and authority to evaluate AI outputs, shape the work they claim, and remain responsible for its conclusions.</p>
+      </div>
+      <div class="levels">
+        <article class="level">
+          <div class="level-art">
+            <svg class="illus" viewBox="0 0 360 136" role="img" aria-labelledby="illus-1-title" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="12" fill="#000">
+              <title id="illus-1-title">Simulated participants support exploration, and claims about people require independent real-world human evidence.</title>
+              <defs><marker id="ah1" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#7f7f7f"/></marker></defs>
+              <rect x="1" y="1" width="358" height="134" rx="10" fill="#fff" stroke="#1c242b" stroke-width="1.5"/>
+              <rect x="10" y="10" width="340" height="54" rx="8" fill="#f7e5e2"/>
+              <image href="assets/icon-robot.png" x="16" y="17" width="40" height="40"/>
+              <image href="assets/icon-robot.png" x="54" y="17" width="40" height="40"/>
+              <text x="104" y="34">Simulated</text><text x="104" y="48">participants</text>
+              <path d="M184 37 H208" fill="none" stroke="#7f7f7f" stroke-width="2" marker-end="url(#ah1)"/>
+              <rect x="216" y="24" width="126" height="26" rx="13" fill="#fff" stroke="#e1877c" stroke-width="1.5"/>
+              <text x="279" y="41.5" text-anchor="middle">Exploration</text>
+              <rect x="10" y="72" width="340" height="54" rx="8" fill="#fdf0e3"/>
+              <image href="assets/icon-human.png" x="16" y="79" width="40" height="40"/>
+              <image href="assets/icon-human.png" x="54" y="79" width="40" height="40"/>
+              <text x="104" y="89.5">Real-world</text><text x="104" y="103">human</text><text x="104" y="116.5">evidence</text>
+              <path d="M184 99 H208" fill="none" stroke="#7f7f7f" stroke-width="2" marker-end="url(#ah1)"/>
+              <rect x="216" y="86" width="126" height="26" rx="13" fill="#fff" stroke="#feb362" stroke-width="1.5"/>
+              <text x="279" y="103.5" text-anchor="middle" font-size="11.5">Claims about people</text>
+            </svg>
+          </div>
+          <p class="kicker">Section 6.1</p>
+          <h3>Can AI-led HCI research make human-centered discoveries?</h3>
+          <p class="level-point">Current AI systems are not ready to make independent human-centered discoveries.</p>
+          <p class="level-more">Empirical claims about people&rsquo;s experiences or behavior should be grounded in independent real-world human evidence, and simulated participants should never substitute for it.</p>
+        </article>
+        <article class="level">
+          <div class="level-art">
+            <svg class="illus" viewBox="0 0 360 136" role="img" aria-labelledby="illus-2-title" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="12" fill="#000">
+              <title id="illus-2-title">An AI output reaches a researcher, who decides whether to revise it, reject it, or carry it forward.</title>
+              <defs><marker id="ah2" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#7f7f7f"/></marker></defs>
+              <rect x="1" y="1" width="358" height="134" rx="10" fill="#fff" stroke="#1c242b" stroke-width="1.5"/>
+              <image href="assets/icon-robot.png" x="12" y="42" width="44" height="44"/>
+              <text x="34" y="102" text-anchor="middle" font-size="11">AI</text>
+              <path d="M60 64 H76" fill="none" stroke="#7f7f7f" stroke-width="2" marker-end="url(#ah2)"/>
+              <rect x="84" y="45" width="62" height="38" rx="6" fill="#f7e5e2" stroke="#e1877c" stroke-width="1.5"/>
+              <text x="115" y="61" text-anchor="middle" font-size="11.5">AI</text><text x="115" y="75" text-anchor="middle" font-size="11.5">output</text>
+              <path d="M150 64 H166" fill="none" stroke="#7f7f7f" stroke-width="2" marker-end="url(#ah2)"/>
+              <image href="assets/icon-human.png" x="174" y="38" width="50" height="50"/>
+              <text x="199" y="102" text-anchor="middle" font-size="11">Researcher</text>
+              <path d="M228 64 C240 64 238 27 254 27" fill="none" stroke="#7f7f7f" stroke-width="2" marker-end="url(#ah2)"/>
+              <path d="M228 64 H254" fill="none" stroke="#7f7f7f" stroke-width="2" marker-end="url(#ah2)"/>
+              <path d="M228 64 C240 64 238 101 254 101" fill="none" stroke="#7f7f7f" stroke-width="2" marker-end="url(#ah2)"/>
+              <rect x="260" y="14" width="90" height="26" rx="13" fill="#fff" stroke="#1c242b" stroke-width="1.5"/>
+              <text x="305" y="31.5" text-anchor="middle">Revise</text>
+              <rect x="260" y="51" width="90" height="26" rx="13" fill="#fff" stroke="#1c242b" stroke-width="1.5"/>
+              <text x="305" y="68.5" text-anchor="middle">Reject</text>
+              <rect x="260" y="88" width="90" height="26" rx="13" fill="#fff" stroke="#1c242b" stroke-width="1.5"/>
+              <text x="305" y="105.5" text-anchor="middle" font-size="11.5">Carry forward</text>
+            </svg>
+          </div>
+          <p class="kicker">Section 6.2</p>
+          <h3>Strengthening HCI researchers and sustaining our community</h3>
+          <p class="level-point">Researchers must retain substantive authority over research decisions and responsibility for their claims.</p>
+          <p class="level-more">Delegating research activities to AI may displace opportunities for mentoring, collaboration, critique, and review, the practices through which HCI develops researchers.</p>
+        </article>
+        <article class="level">
+          <div class="level-art">
+            <svg class="illus" viewBox="0 0 360 136" role="img" aria-labelledby="illus-3-title" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="12" fill="#000">
+              <title id="illus-3-title">Three scales from left to right: output portraits of one activity, participation portraits of a project made of several activities, and longitudinal observation of a field of many projects.</title>
+              <defs><marker id="ah3" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#7f7f7f"/></marker></defs>
+              <rect x="1" y="1" width="358" height="134" rx="10" fill="#fff" stroke="#1c242b" stroke-width="1.5"/>
+              <rect x="12" y="10" width="96" height="76" rx="8" fill="#f4f4f4"/>
+              <rect x="132" y="10" width="96" height="76" rx="8" fill="#f4f4f4"/>
+              <rect x="252" y="10" width="96" height="76" rx="8" fill="#f4f4f4"/>
+              <path d="M111 48 H127" fill="none" stroke="#7f7f7f" stroke-width="2" marker-end="url(#ah3)"/>
+              <path d="M231 48 H247" fill="none" stroke="#7f7f7f" stroke-width="2" marker-end="url(#ah3)"/>
+              <circle cx="60" cy="48" r="12" fill="#d5cbdf" stroke="#1c242b" stroke-width="1.1"/>
+              <path d="M152 48 L174 33" stroke="#929292" stroke-width="1.4"/><path d="M152 48 L174 63" stroke="#929292" stroke-width="1.4"/><path d="M174 33 L204 48" stroke="#929292" stroke-width="1.4"/><path d="M174 63 L204 48" stroke="#929292" stroke-width="1.4"/><circle cx="152" cy="48" r="7.5" fill="#c5d9e6" stroke="#1c242b" stroke-width="1.1"/><circle cx="174" cy="33" r="7.5" fill="#cbdbc5" stroke="#1c242b" stroke-width="1.1"/><circle cx="174" cy="63" r="7.5" fill="#d5cbdf" stroke="#1c242b" stroke-width="1.1"/><circle cx="204" cy="48" r="7.5" fill="#e9cbcb" stroke="#1c242b" stroke-width="1.1"/>
+              <path d="M264 31 L272 23" stroke="#929292" stroke-width="1.4"/><path d="M272 23 L280 31" stroke="#929292" stroke-width="1.4"/><circle cx="264" cy="31" r="3.4" fill="#c5d9e6" stroke="#1c242b" stroke-width="1.1"/><circle cx="272" cy="23" r="3.4" fill="#d5cbdf" stroke="#1c242b" stroke-width="1.1"/><circle cx="280" cy="31" r="3.4" fill="#e9cbcb" stroke="#1c242b" stroke-width="1.1"/><path d="M292 31 L300 23" stroke="#929292" stroke-width="1.4"/><path d="M300 23 L308 31" stroke="#929292" stroke-width="1.4"/><circle cx="292" cy="31" r="3.4" fill="#c5d9e6" stroke="#1c242b" stroke-width="1.1"/><circle cx="300" cy="23" r="3.4" fill="#cbdbc5" stroke="#1c242b" stroke-width="1.1"/><circle cx="308" cy="31" r="3.4" fill="#e9cbcb" stroke="#1c242b" stroke-width="1.1"/><path d="M320 31 L328 23" stroke="#929292" stroke-width="1.4"/><path d="M328 23 L336 31" stroke="#929292" stroke-width="1.4"/><circle cx="320" cy="31" r="3.4" fill="#d5cbdf" stroke="#1c242b" stroke-width="1.1"/><circle cx="328" cy="23" r="3.4" fill="#d5cbdf" stroke="#1c242b" stroke-width="1.1"/><circle cx="336" cy="31" r="3.4" fill="#e9cbcb" stroke="#1c242b" stroke-width="1.1"/><path d="M264 52 L272 44" stroke="#929292" stroke-width="1.4"/><path d="M272 44 L280 52" stroke="#929292" stroke-width="1.4"/><circle cx="264" cy="52" r="3.4" fill="#c5d9e6" stroke="#1c242b" stroke-width="1.1"/><circle cx="272" cy="44" r="3.4" fill="#d5cbdf" stroke="#1c242b" stroke-width="1.1"/><circle cx="280" cy="52" r="3.4" fill="#d5cbdf" stroke="#1c242b" stroke-width="1.1"/><path d="M292 52 L300 44" stroke="#929292" stroke-width="1.4"/><path d="M300 44 L308 52" stroke="#929292" stroke-width="1.4"/><circle cx="292" cy="52" r="3.4" fill="#cbdbc5" stroke="#1c242b" stroke-width="1.1"/><circle cx="300" cy="44" r="3.4" fill="#d5cbdf" stroke="#1c242b" stroke-width="1.1"/><circle cx="308" cy="52" r="3.4" fill="#e9cbcb" stroke="#1c242b" stroke-width="1.1"/><path d="M320 52 L328 44" stroke="#929292" stroke-width="1.4"/><path d="M328 44 L336 52" stroke="#929292" stroke-width="1.4"/><circle cx="320" cy="52" r="3.4" fill="#c5d9e6" stroke="#1c242b" stroke-width="1.1"/><circle cx="328" cy="44" r="3.4" fill="#e9cbcb" stroke="#1c242b" stroke-width="1.1"/><circle cx="336" cy="52" r="3.4" fill="#e9cbcb" stroke="#1c242b" stroke-width="1.1"/><path d="M264 73 L272 65" stroke="#929292" stroke-width="1.4"/><path d="M272 65 L280 73" stroke="#929292" stroke-width="1.4"/><circle cx="264" cy="73" r="3.4" fill="#c5d9e6" stroke="#1c242b" stroke-width="1.1"/><circle cx="272" cy="65" r="3.4" fill="#d5cbdf" stroke="#1c242b" stroke-width="1.1"/><circle cx="280" cy="73" r="3.4" fill="#e9cbcb" stroke="#1c242b" stroke-width="1.1"/><path d="M292 73 L300 65" stroke="#929292" stroke-width="1.4"/><path d="M300 65 L308 73" stroke="#929292" stroke-width="1.4"/><circle cx="292" cy="73" r="3.4" fill="#d5cbdf" stroke="#1c242b" stroke-width="1.1"/><circle cx="300" cy="65" r="3.4" fill="#cbdbc5" stroke="#1c242b" stroke-width="1.1"/><circle cx="308" cy="73" r="3.4" fill="#e9cbcb" stroke="#1c242b" stroke-width="1.1"/><path d="M320 73 L328 65" stroke="#929292" stroke-width="1.4"/><path d="M328 65 L336 73" stroke="#929292" stroke-width="1.4"/><circle cx="320" cy="73" r="3.4" fill="#c5d9e6" stroke="#1c242b" stroke-width="1.1"/><circle cx="328" cy="65" r="3.4" fill="#d5cbdf" stroke="#1c242b" stroke-width="1.1"/><circle cx="336" cy="73" r="3.4" fill="#e9cbcb" stroke="#1c242b" stroke-width="1.1"/>
+              <text x="60" y="105" text-anchor="middle">Activity</text>
+              <text x="180" y="105" text-anchor="middle">Project</text>
+              <text x="300" y="105" text-anchor="middle">Field</text>
+              <g font-weight="400" font-size="9.5" fill="#333">
+                <text x="60" y="120" text-anchor="middle">output portraits</text>
+                <text x="180" y="120" text-anchor="middle">participation portraits</text>
+                <text x="300" y="120" text-anchor="middle">longitudinal observation</text>
+              </g>
+            </svg>
+          </div>
+          <p class="kicker">Section 6.3</p>
+          <h3>Monitoring silent shifts in HCI knowledge production</h3>
+          <p class="level-point">Recurring choices impacted by AI across multiple projects may implicitly shift HCI knowledge production.</p>
+          <p class="level-more">We call for longitudinal characterization of whether growing AI participation accompanies collapse, expansion, or redistribution in HCI&rsquo;s questions, methods, populations, forms of evidence, and research pathways.</p>
+        </article>
+      </div>
+      <p class="figure-caption">The three drawings were made for this page with the icons of the paper&rsquo;s figures. They are illustrations, not figures of the paper.</p>
+      <p class="closing">The value of AI participation in HCI research should be judged by its contribution to both HCI knowledge and the people and relationships on which future research depends.</p>
+    </section>
+
+    <div class="band">
+      <section class="wrap content-section scope" aria-labelledby="scope">
+        <div class="section-heading"><p class="kicker">Section 7 of the paper</p>
+        <h2 id="scope">Scope</h2></div>
+        <div class="prose">
+          <p>The human outputs come from revised, accepted papers, whereas the AI outputs were produced through controlled tasks. A difference in what the outputs report may partly reflect work that human researchers did but did not write down.</p>
+          <p>The human outputs come from 100 papers by different author teams, whereas each AI group is one model under a shared task setup. The lower entropy of AI outputs therefore describes what many projects produce when they rely on the same AI configuration.</p>
+          <p>The results describe one venue and year under this setup. The labels compare groups of outputs and are not used to judge an individual output.</p>
+        </div>
+      </section>
+    </div>
+
+    <section class="wrap content-section" aria-labelledby="authors">
+      <div class="section-heading"><h2 id="authors">Authors</h2></div>
+      <ul class="author-list">
+<li><a href="https://zhihanjiang.com/">Zhihan Jiang</a><span>Columbia University</span></li>
+<li><a href="https://sea-lab.space/author/will-ke-wang/">Will Ke Wang</a><span>Columbia University</span></li>
+<li><a href="https://sea-lab.space/author/georgianna-lin/">Georgianna Lin</a><span>Columbia University</span></li>
+<li>Muying Li<span>Columbia University</span></li>
+<li>Mengyuan Ding<span>Northeastern University</span></li>
+<li>Zihao (Raio) Huang<span>Northeastern University</span></li>
+<li>Zeya Chen<span>Illinois Institute of Technology and Northeastern University</span></li>
+<li><a href="https://www.jingfeihuang.com/research">Jingfei Huang</a><span>Northeastern University</span></li>
+<li><a href="https://simreta.github.io/">Simret Araya Gebreegziabher</a><span>Carnegie Mellon University</span></li>
+<li><a href="https://samuelschmidgall.github.io/">Samuel Schmidgall</a><span>Google</span></li>
+<li><a href="https://tingyucheng.com/about">Tingyu Cheng</a><span>University of Notre Dame</span></li>
+<li><a href="https://www.bingshengyao.com/">Bingsheng Yao</a><span>Northeastern University</span></li>
+<li><a href="https://www.cs.jhu.edu/~yaxing/">Yaxing Yao</a><span>Johns Hopkins University</span></li>
+<li><a href="https://tianshili.me/">Tianshi Li</a><span>Northeastern University</span></li>
+<li><a href="https://toby.li/">Toby Jia-Jun Li</a><span>University of Notre Dame</span></li>
+<li><a href="https://www.cs.cmu.edu/~sherryw/">Tongshuang Wu</a><span>Carnegie Mellon University</span></li>
+<li><a href="https://www.dakuowang.com/">Dakuo Wang</a><span>Northeastern University</span></li>
+<li><a href="https://xliucs.github.io/">Xin Liu</a><span>Google</span></li>
+<li><a href="https://orsonxu.com/">Xuhai “Orson” Xu</a><span>Columbia University</span></li>
+      </ul>
+    </section>
+
+    <section class="wrap content-section cite-section" aria-labelledby="cite-title">
+      <div class="section-heading"><h2 id="cite-title">Cite this paper</h2></div>
+      <div class="citation">
+  <div class="citation-heading">
+    <h3 class="interface-text">BibTeX</h3>
+    <div class="copy-controls">
+      <span id="bibtex-code-end-status" class="interface-text" role="status"></span>
+      <button class="copy" type="button" data-copy-bibtex="bibtex-code-end" aria-label="Copy BibTeX" hidden>Copy</button>
+    </div>
+  </div>
+  <pre id="bibtex-code-end">@inproceedings{jiang2027arewedoomed,
+  title     = {Are We Doomed? Characterizing {AI} as an {HCI} Researcher},
+  author    = {Jiang, Zhihan and Wang, Will Ke and Lin, Georgianna and Li, Muying and Ding, Mengyuan and Huang, Zihao (Raio) and Chen, Zeya and Huang, Jingfei and Gebreegziabher, Simret Araya and Schmidgall, Samuel and Cheng, Tingyu and Yao, Bingsheng and Yao, Yaxing and Li, Tianshi and Li, Toby Jia-Jun and Wu, Tongshuang and Wang, Dakuo and Liu, Xin and Xu, Xuhai},
+  booktitle = {Proceedings of the 2027 CHI Conference on Human Factors in Computing Systems},
+  series    = {CHI &#x27;27},
+  year      = {2027},
+  publisher = {Association for Computing Machinery},
+  address   = {New York, NY, USA},
+  note      = {To appear}
+}</pre>
+</div>
+    </section>
+  </main>
+
+  <footer class="footer interface-text">
+    <div class="wrap">
+      <p>To appear in the Proceedings of the 2027 CHI Conference on Human Factors in Computing Systems (CHI &rsquo;27).</p>
+      <p>The code is released under the <a href="https://opensource.org/license/mit">MIT License</a>. The codebook, labels, and prompts are released under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+      <p class="lab-credit">From the <a href="https://sea-lab.space/">SEA Lab at Columbia University</a> <span aria-hidden="true">&middot;</span> <a href="https://sea-lab.space/publication/">All lab publications</a></p>
+    </div>
+  </footer>
+</body>
+</html>
