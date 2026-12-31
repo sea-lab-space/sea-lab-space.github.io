@@ -1,0 +1,333 @@
+/* One run: which step of the pipeline comes when, and who answers its questions. The steps themselves are the
+   released Python (engine/web.py). Here are only the order of the steps, the calls that are open at the same
+   time, the spending limit, and what happens when a provider is busy or the connection is lost. */
+import { python } from "./engine.js";
+import { callModel, dollars, ModelError } from "./models.js";
+import { endStudy, prepare as prepareSandbox, runCode } from "./sandbox.js";
+import * as store from "./store.js";
+
+const AT_ONCE = 8;
+const PARTS = ["input", "output", "written", "reread"];      // the token counts of a reply (models.js)
+const RANK = { graph: 0, graph_fix: 0, extract: 1, brief: 1, conversion: 3, annotation: 4 };   // all other calls: 2
+const CODE = new Set(["system_tool_implementation", "algorithm_model_development", "statistical_quantitative_analysis"]);
+const seconds = (s) => new Promise((go) => setTimeout(go, s * 1000));
+const nodeOf = (job) => job.split("/").pop();
+function gate() {
+  const g = {};
+  g.passed = new Promise((go) => { g.open = go; });
+  return g;
+}
+
+export class Run {
+  constructor({ paper, provider, model, key = "", condition = "ai-alone", limit = 5, example = null, kept = [], free = [], lost = null, graphSource = "model", given = null }) {
+    Object.assign(this, { paper, provider, model, key, condition, limit, example, graphSource });      // graphSource: model, edited, or given
+    this.given = given || example?.given || null;      // passages and briefs that came with the paper, by activity
+    this.graph = null;
+    this.known = new Map(kept);       // answers, by the key of the question
+    this.free = new Set(free);        // the keys of answers that an earlier run on this paper paid for: they do not count again
+    this.asked = new Map();
+    this.counted = new Set();         // the keys of the answers whose tokens are in the sums below
+    this.state = new Map();           // activity -> { prepared, ai, labels: { ai }, side: { ai } }
+    // what this run paid for answers that "Try again" has dropped since: kept with the run, and the sums below start from it
+    this.lost = { calls: 0, input: 0, output: 0, written: 0, reread: 0, ...lost };
+    ({ calls: this.calls, input: this.input, output: this.output } = this.lost);
+    ({ written: this.written, reread: this.reread } = this.lost);      // of the input, what a provider wrote to its cache and read from it (models.js)
+    this.began = 0;
+    this.pausedAt = 0;
+    this.stopped = new AbortController();
+    this.paused = null;
+    this.line = [];                   // calls that wait for a place
+    this.open = 0;
+    this.room = AT_ONCE;
+    this.quiet = 0;                   // no new call before this time
+    this.refusals = 0;                // "too many requests", one after the other
+    this.fine = 0;
+    this.listeners = {};
+  }
+
+  on(name, listener) { (this.listeners[name] ||= []).push(listener); return this; }
+  tell(name, detail) { for (const f of this.listeners[name] || []) f(detail); }
+  /** How long the work has gone on, without the time in a pause. */
+  get elapsed() { return Math.max(0, (this.paused ? this.pausedAt : Date.now()) - this.began); }
+  get cost() {
+    const price = this.example?.price;      // the list prices at the time of the recording, in the order of models.js
+    if (!price) return dollars(this.provider, this.model, this.input, this.output, this.written, this.reread);
+    const [plain, out, toWrite = plain, toRead = plain] = price;
+    return ((this.input - this.written - this.reread) * plain + this.written * toWrite + this.reread * toRead + this.output * out) / 1e6;
+  }
+
+  /* ---- who answers */
+
+  /** Waits for a place among the open calls. Earlier steps of the pipeline go first. */
+  async place(rank) {
+    const ready = new Promise((go) => {
+      const at = this.line.findIndex((x) => x.rank > rank);
+      this.line.splice(at < 0 ? this.line.length : at, 0, { rank, go });
+    });
+    this.next();
+    await ready;
+    this.stopped.signal.throwIfAborted();
+  }
+  next() {
+    clearTimeout(this.timer);
+    if (this.paused || this.stopped.signal.aborted || !this.line.length) return;
+    const rest = this.quiet - Date.now();
+    if (rest > 0) { this.timer = setTimeout(() => this.next(), rest + 20); return; }
+    if (!this.example) {
+      if (!this.key) return this.pause("account", "Enter your key to continue.");
+      if (this.cost !== null && this.cost >= this.limit) return this.pause("limit", `This run has reached your limit of $${this.limit}.`);
+    }
+    while (this.line.length && this.open < this.room) { this.open++; this.line.shift().go(); }
+  }
+  pause(kind, message = "") {
+    if (this.paused) return;
+    this.paused = { kind, message };
+    this.pausedAt = Date.now();
+    this.tell("pause", this.paused);
+  }
+  resume(changes = {}) {
+    Object.assign(this, changes);
+    if (this.paused && this.began) this.began += Date.now() - this.pausedAt;
+    this.paused = null;
+    this.quiet = 0;
+    this.tell("resume");
+    this.next();
+  }
+  stop() {
+    this.stopped.abort();
+    for (const { go } of this.line.splice(0)) go();
+  }
+
+  async askModel(m) {
+    const about = { node: nodeOf(m.job), purpose: m.purpose, who: m.scope, job: m.job };
+    // Replies without text are paid for as well. Their tokens count at once, so that the cost and the limit hold, and stay
+    // with the answer that follows (empties), so that the cost is the same after the page was closed.
+    const empties = { input: 0, output: 0, written: 0, reread: 0 };
+    let empty = 0;
+    const kept = (a) => (empty ? { ...a, empties } : a);
+    for (let lost = 0; ;) {
+      await this.place(RANK[m.purpose] ?? 2);
+      this.tell("call", about);
+      try {
+        const reply = await (this.example ? this.replay(m, about) : callModel({
+          provider: this.provider, model: this.model, key: this.key, messages: m.messages, signal: this.stopped.signal,
+          onText: (text) => this.tell("text", { ...about, text }),
+        }));
+        this.refusals = 0;
+        if (++this.fine % 4 === 0 && this.room < AT_ONCE) this.room++;
+        return kept(reply);
+      } catch (e) {
+        if (!(e instanceof ModelError)) throw e;
+        if (e.kind === "refused") return kept({ refused: e.message });
+        if (e.kind === "failed") return kept({ error: e.message });
+        if (e.kind === "empty") {
+          for (const part of PARTS) { empties[part] += e.used?.[part] || 0; this[part] += e.used?.[part] || 0; }
+          this.tell("spent");
+          if (++empty > 2) return kept({ error: e.message });
+          continue;
+        }
+        if (e.kind === "account") this.pause("account", e.message);
+        else if (e.kind === "busy") {
+          // fewer calls at once, and none for a while: 3, 6, 12, ... seconds as long as no call gets through
+          if (Date.now() > this.quiet) {
+            this.room = Math.max(1, Math.ceil(this.room / 2));
+            this.quiet = Date.now() + 1000 * (e.wait || Math.min(60, 3 * 2 ** this.refusals++));
+          }
+          this.tell("busy", e.message);
+          if (this.refusals > 8) { this.refusals = 0; this.pause("busy", e.message); }
+        } else if (++lost > 4) { lost = 0; this.pause("lost", e.message); } else await seconds([2, 5, 10, 20][lost - 1]);
+      } finally {
+        this.open--;
+        this.next();
+      }
+    }
+  }
+
+  /** The recorded reply of an example, at a speed that can be watched. */
+  async replay(m, about) {
+    const a = this.example.answers[m.key];
+    if (!a) return { error: "This reply is not part of the recording." };
+    const time = m.purpose.startsWith("graph") ? 12000 : Math.min(6000, Math.max(600, (a.ms || 8000) / this.example.speed)), began = performance.now();
+    for (;;) {
+      if (this.example.skip) return a;
+      await seconds(0.06);
+      this.stopped.signal.throwIfAborted();
+      const part = (performance.now() - began) / time;
+      if (part >= 1) return a;
+      if (a.text) this.tell("text", { ...about, text: a.text.slice(0, Math.ceil(a.text.length * part)) });
+    }
+  }
+
+  async answer(m) {
+    let a = this.known.get(m.key);
+    const asked = !a && m.kind === "model" && !this.example;      // a call of this visit: its empty replies are counted already (askModel)
+    if (!a) {
+      if (m.kind === "model") a = await this.askModel(m);
+      else {
+        this.tell("call", { node: nodeOf(m.job), purpose: m.kind, who: m.scope, job: m.job });
+        a = this.example ? this.example.answers[m.key] : await runCode(m, this.stopped.signal);
+      }
+      this.stopped.signal.throwIfAborted();
+      this.known.set(m.key, a);
+      if (!this.example) store.keep(m.key, a);
+    }
+    if (m.kind === "model" && !this.free.has(m.key) && !this.counted.has(m.key)) {
+      this.counted.add(m.key);
+      this.calls++;
+      for (const part of PARTS) this[part] += (a[part] || 0) + (asked ? 0 : a.empties?.[part] || 0);
+      this.tell("spent");
+    }
+    await python("learn", m.key, JSON.stringify(a));
+  }
+
+  /** Counts the kept answers under a prefix that this run paid for and does not ask for again: those of the reading of the
+      graph, when a run is opened again after the page was closed. */
+  recount(prefix) {
+    for (const [key, a] of this.known) {
+      if (!key.startsWith(prefix) || this.free.has(key) || this.counted.has(key) || a.stdout !== undefined || a.result !== undefined) continue;
+      this.counted.add(key);
+      this.calls++;
+      for (const part of PARTS) this[part] += (a[part] || 0) + (a.empties?.[part] || 0);
+    }
+    this.tell("spent");
+  }
+
+  /** Skips a recording to its end: the pipeline gets all recorded replies at once, and its steps run through without waiting. */
+  async skip() {
+    this.example.skip = true;
+    // the replies that the pipeline now uses without asking count as well, so that the cost is that of the whole recording
+    for (const [key, a] of Object.entries(this.example.answers)) {
+      if (this.counted.has(key) || a.stdout !== undefined || a.result !== undefined) continue;      // not the runs of code
+      this.counted.add(key);
+      this.calls++;
+      for (const part of PARTS) this[part] += (a[part] || 0) + (a.empties?.[part] || 0);
+    }
+    await python("learn_many", JSON.stringify(this.example.answers));
+  }
+
+  /** Repeats a step until all its questions are answered. */
+  async finish(id, step, given = {}, part = null) {
+    for (;;) {
+      this.stopped.signal.throwIfAborted();
+      const r = JSON.parse(await python("step", JSON.stringify({ id, step, with: given })));
+      if (r.status !== "waiting") return r;
+      part?.(r.result);
+      for (const m of r.missing) if (!this.asked.has(m.key)) this.asked.set(m.key, this.answer(m));
+      await Promise.race(r.missing.map((m) => this.asked.get(m.key)));
+      await seconds(0.02);      // answers that arrive together are used together
+    }
+  }
+
+  /* ---- the steps */
+
+  /** Hands the paper to the pipeline. */
+  async begin() {
+    this.began = Date.now();
+    await python("start", JSON.stringify({
+      provider: this.example?.provider || this.provider, model: this.model, paper: this.paper.text,
+    }));
+  }
+
+  /** Hands the paper to the pipeline and lets the model draw the activity graph. */
+  async read() {
+    await this.begin();
+    const r = await this.finish("graph", "graph");
+    if (r.status === "failed") throw new Error(r.error);
+    return r.result;
+  }
+
+  /** Everything after the visitor has seen the graph. */
+  async reproduce(graph) {
+    this.graph = graph;
+    this.byId = new Map(graph.nodes.map((n) => [n.id, n]));
+    if (!this.example && graph.nodes.some((n) => CODE.has(n.activity_type))) prepareSandbox().catch(() => {});
+    for (const n of graph.nodes) this.state.set(n.id, { prepared: gate(), ai: gate(), labels: {}, side: {} });
+    const ready = (result) => { for (const id of result?.ready || []) this.state.get(id).prepared.open(); };
+    const prepared = this.finish("prepare", "prepare", { graph, source: this.graphSource, given: this.given }, ready).then((r) => {
+      if (r.status === "failed") throw new Error(r.error);
+      ready(r.result);
+    });
+    await Promise.all([prepared, ...graph.nodes.map(async (n) => {
+      await this.state.get(n.id).prepared.passed;
+      await this.redo(n);
+    })]);
+    await this.summarize();
+    this.tell("finished");
+  }
+
+  /** The abstract of the paper that AI's work would make, and the abstract of the paper itself (engine/web.py,
+      step_abstract). The result is shown without them if this step fails, or if a recording has no reply for it. */
+  async summarize() {
+    this.abstract = null;
+    if (![...this.state.values()].some((s) => ["labeled", "empty", "unlabeled"].includes(s.side.ai?.value))) return;
+    const r = await this.finish(`abstract/${this.condition}`, "abstract", { condition: this.condition });
+    if (r.status === "done" && r.result.ai) this.abstract = r.result;
+  }
+
+  set(id, side, value, error = "") {
+    const s = this.state.get(id);
+    s.side[side] = { value, error };
+    this.tell("activity", { id, side, value, error });
+  }
+
+  /** The AI carries out one activity, once the activities that it builds on are there. */
+  async redo(n) {
+    const s = this.state.get(n.id);
+    const first = this.condition === "ai-alone" ? n.depends_on : n.hard_depends_on.filter((d) => CODE.has(this.byId.get(d).activity_type));
+    await Promise.all([...n.depends_on.map((d) => this.state.get(d).prepared.passed), ...first.map((d) => this.state.get(d).ai.passed)]);
+    this.set(n.id, "ai", "working");
+    const job = `node/${this.condition}/${n.id}`;
+    const r = await this.finish(job, "node", { condition: this.condition, node: n.id });
+    endStudy(job);
+    const value = r.status === "failed" ? "failed" : r.result.status;
+    if (value === "done") this.set(n.id, "ai", "written");
+    else this.set(n.id, "ai", value, r.error || r.result.error);
+    s.ai.open();
+    if (value !== "done") return;
+    await this.finish(`convert/${this.condition}/${n.id}`, "convert", { condition: this.condition, node: n.id });
+    await this.label(n);
+  }
+
+  /** The categories of the codebook for what AI wrote. The passages of the paper are shown as they are, without categories. */
+  async label(n) {
+    const r = await this.finish(`label/${this.condition}/${n.id}`, "label", { side: this.condition, node: n.id });
+    if (r.status === "failed") return this.set(n.id, "ai", "unlabeled", r.error);
+    this.state.get(n.id).labels.ai = r.result;
+    this.set(n.id, "ai", r.result.rows.length ? "labeled" : "empty");
+  }
+
+  /** Tries a failed activity again, and those that were skipped because of it. */
+  async again(id) {
+    const todo = [id], later = new Set();
+    while (todo.length) {
+      const d = todo.pop();
+      if (later.has(d)) continue;
+      later.add(d);
+      for (const n of this.graph.nodes) if (n.depends_on.includes(d) && this.state.get(n.id).side.ai?.value === "skipped") todo.push(n.id);
+    }
+    for (const d of later) {
+      const s = this.state.get(d);
+      for (const step of ["node", "convert", "label"]) {
+        const job = `${step}/${this.condition}/${d}|`;
+        // these questions are asked again, so their answers are paid for again and count again; what the answers so far cost stays (lost)
+        for (const key of [...this.asked.keys()]) {
+          if (!key.startsWith(job)) continue;
+          const a = this.known.get(key);
+          if (a && this.counted.has(key)) { this.lost.calls++; for (const part of PARTS) this.lost[part] += (a[part] || 0) + (a.empties?.[part] || 0); }
+          for (const kept of [this.asked, this.known, this.counted, this.free]) kept.delete(key);
+        }
+        await Promise.all([python("forget", job), store.drop(job)]);
+      }
+      s.ai = gate();
+      delete s.labels.ai;
+      this.set(d, "ai", "waiting");
+    }
+    this.tell("dropped");
+    await Promise.all([...later].map((d) => this.redo(this.byId.get(d))));
+    await this.summarize();
+    this.tell("finished");
+  }
+
+  async view(id) { return JSON.parse(await python("view", JSON.stringify({ node: id, condition: this.condition }))); }
+  bundle() { return python("bundle"); }
+}
