@@ -1,0 +1,227 @@
+/* Calls from the page straight to the model provider that the visitor chose. There is no server in between.
+   As in the released package, no system message is sent and the provider's default reasoning settings are kept.
+   Replies are streamed, so that a long reply does not run into a time limit and the page can show it. */
+
+const LONG_REPLY = 32000;   // tokens, if the limit of an Anthropic model cannot be read
+
+// US dollars for a million tokens of input and of output, as the providers listed them on 25 December 2026, the most capable
+// model first. Small models are left out, because their work often does not pass the checks of the pipeline. An Anthropic
+// model has two more prices, for input that is written to Anthropic's cache and for input that is read from it: the page asks
+// for this cache, as the released package does.
+export const PROVIDERS = {
+  openai: {
+    name: "OpenAI", format: "openai", url: "https://api.openai.com/v1/chat/completions",
+    models: { "gpt-6.3-astra": [8, 40], "gpt-6.2-sol": [2, 10], "gpt-5.6-sol": [5, 30] },
+  },
+  anthropic: {
+    name: "Anthropic", format: "anthropic", url: "https://api.anthropic.com/v1/messages",
+    models: { "claude-fable-5-2": [8, 40, 10, 0.2], "claude-opus-5-6": [4, 20, 5, 0.2], "claude-sonnet-5-6": [2, 10, 2.5, 0.1], "claude-fable-5": [10, 50, 12.5, 1] },
+  },
+  google: {
+    name: "Google", format: "google", url: "https://generativelanguage.googleapis.com/v1beta/models/",
+    models: { "gemini-4-carbon": [4, 20], "gemini-4-neon": [3, 15], "gemini-3.1-pro-preview": [2, 12] },
+  },
+  deepseek: {
+    name: "DeepSeek", format: "openai", url: "https://api.deepseek.com/chat/completions",
+    models: { "deepseek-v4-pro": [1.32, 3.96] },
+  },
+  kimi: {
+    name: "Kimi", format: "openai", url: "https://api.moonshot.ai/v1/chat/completions",
+    also: "https://api.moonshot.cn/v1/chat/completions",      // where a key from Kimi's platform in China is accepted
+    models: { "kimi-k3.1-pro": [2, 10], "kimi-k3": [3, 15] },
+  },
+  openrouter: {
+    name: "OpenRouter", format: "openai", url: "https://openrouter.ai/api/v1/chat/completions",
+    models: {
+      "openai/gpt-6.3-astra": [8, 40], "anthropic/claude-fable-5.2": [8, 40], "google/gemini-4-carbon": [4, 20], "x-ai/grok-4.7": [2, 6],
+      "qwen/qwen4-max": [1.425, 4.275], "z-ai/glm-5.4": [1.4, 4.4], "mistralai/mistral-large-4-0": [0.7, 2.1],
+      "openai/gpt-5.6-sol": [5.5, 33], "anthropic/claude-fable-5": [10, 50], "google/gemini-3.1-pro-preview": [2, 12],
+    },
+  },
+};
+// The models that carried out the research in the paper
+export const IN_PAPER = new Set(["gpt-5.6-sol", "claude-fable-5", "gemini-3.1-pro-preview"]);
+
+/** What a number of tokens costs, or null if the price of the model is not known. Of the input, `written` tokens went into
+    the provider's cache and `reread` tokens came out of it; they have their own prices where a model lists them. */
+export function dollars(provider, model, input, output, written = 0, reread = 0) {
+  const price = PROVIDERS[provider]?.models[model];
+  if (!price) return null;
+  const [plain, out, toWrite = plain, toRead = plain] = price;
+  return ((input - written - reread) * plain + written * toWrite + reread * toRead + output * out) / 1e6;
+}
+
+/** kind: "busy" (try again later), "lost" (the connection), "account" (key, balance, or model name),
+    "refused" (the model declined), "empty" (no text; `used` holds the tokens it was billed for), or "failed" (this prompt does not work). */
+export class ModelError extends Error {
+  constructor(kind, message, wait) { super(message); this.kind = kind; this.wait = wait; }
+}
+
+/** The `data:` objects of an event stream, one at a time. */
+async function* streamed(response) {
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let rest = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    const lines = (rest + (value || "")).split(/\r?\n/);
+    rest = done ? "" : lines.pop();
+    for (const line of lines) {
+      const data = line.startsWith("data:") ? line.slice(5).trim() : "";
+      if (data === "[DONE]") yield { ended: true };      // the end mark of the OpenAI format
+      else if (data) yield JSON.parse(data);
+    }
+    if (done) return;
+  }
+}
+
+async function problem(response, provider, model) {
+  let detail = "", code = "";
+  try {
+    const body = JSON.parse(await response.text()), error = (Array.isArray(body) ? body[0] : body)?.error;
+    detail = error?.message || (typeof error === "string" ? error : "");
+    code = `${error?.code || ""} ${error?.type || ""}`;
+  } catch { /* no readable body */ }
+  const { status } = response;
+  const said = detail ? ` ${provider.name} says “${detail.slice(0, 240)}”` : "";
+  const wait = Number(response.headers.get("retry-after")) || undefined;
+  if (status === 401 || status === 403 || (status === 400 && /api.?key/i.test(detail))) return new ModelError("account", `${provider.name} did not accept this key.${said}`);
+  if (status === 402 || /insufficient|exceeded_current_quota|billing|balance/i.test(code + detail)) return new ModelError("account", `This ${provider.name} account has no balance or quota left.${said}`);
+  if (status === 404) return new ModelError("account", `${provider.name} has no model named ${model} for this key.${said}`);
+  if (status === 429 || status === 529 || status === 503) return new ModelError("busy", `${provider.name} is busy or limits how fast this key can ask.${said}`, wait);
+  if (status >= 500 || status === 408 || status === 409) return new ModelError("lost", `${provider.name} had a problem (${status}).${said}`);
+  return new ModelError("failed", `${provider.name} could not answer (${status}).${said}`);
+}
+
+const FORMATS = {
+  openai: {
+    request: (p, model, key, messages) => ({
+      url: p.url, headers: { Authorization: "Bearer " + key },
+      body: { model, messages, stream: true, stream_options: { include_usage: true } },
+    }),
+    read(e, out) {
+      if (e.ended) out.ended = true;
+      const choice = e.choices?.[0];
+      if (choice?.delta?.content) out.text += choice.delta.content;
+      if (choice?.delta?.refusal) out.refused = true;
+      if (choice?.finish_reason) out.finish = choice.finish_reason;
+      const usage = e.usage || choice?.usage;
+      if (usage) { out.input = usage.prompt_tokens || 0; out.output = usage.completion_tokens || 0; }
+      if (e.model) out.model = e.model;
+    },
+  },
+  anthropic: {
+    // repeated beginnings of a conversation are billed at the cache rate, as in the released package
+    request: (p, model, key, messages, maxTokens) => ({
+      url: p.url, headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
+      body: {
+        model, stream: true, max_tokens: maxTokens,
+        messages: messages.map((m, i) => (i < messages.length - 1 ? m : { role: m.role, content: [{ type: "text", text: m.content, cache_control: { type: "ephemeral" } }] })),
+      },
+    }),
+    read(e, out) {
+      if (e.type === "message_start") {
+        const u = e.message.usage || {};
+        out.model = e.message.model;
+        // all input, as the released package counts it; the part that was written to the cache or read from it is priced apart
+        out.input = (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0);
+        if (u.cache_creation_input_tokens) out.written = u.cache_creation_input_tokens;
+        if (u.cache_read_input_tokens) out.reread = u.cache_read_input_tokens;
+      } else if (e.type === "content_block_delta" && e.delta.type === "text_delta") out.text += e.delta.text;
+      else if (e.type === "message_delta") {
+        if (e.delta.stop_reason) out.finish = e.delta.stop_reason;
+        if (e.usage?.output_tokens) out.output = e.usage.output_tokens;
+        if (e.delta.stop_reason === "refusal") out.refused = true;
+      } else if (e.type === "message_stop") out.ended = true;
+    },
+  },
+  google: {
+    request: (p, model, key, messages) => ({
+      url: p.url + encodeURIComponent(model) + ":streamGenerateContent?alt=sse", headers: { "x-goog-api-key": key },
+      body: { contents: messages.map((m) => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] })) },
+    }),
+    read(e, out) {
+      const c = e.candidates?.[0];
+      for (const part of c?.content?.parts || []) if (part.text && !part.thought) out.text += part.text;
+      if (c?.finishReason) out.finish = c.finishReason;
+      if (e.promptFeedback?.blockReason) out.refused = true;
+      const u = e.usageMetadata;
+      if (u) { out.input = u.promptTokenCount || 0; out.output = (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0); }
+      if (e.modelVersion) out.model = e.modelVersion;
+    },
+  },
+};
+
+/** Anthropic requires an output limit: the model's own maximum, as its Models API reports it. */
+const anthropicMax = new Map();
+async function maxTokens(provider, model, key, signal) {
+  if (provider.format !== "anthropic") return undefined;
+  if (!anthropicMax.has(model)) {
+    let value = LONG_REPLY;
+    try {
+      const r = await fetch(provider.url.replace(/messages$/, "models/") + encodeURIComponent(model), {
+        headers: FORMATS.anthropic.request(provider, model, key, [{ role: "user", content: "" }]).headers, signal,
+      });
+      if (r.ok) value = (await r.json()).max_tokens || LONG_REPLY;
+    } catch (e) { if (e.name === "AbortError") throw e; }
+    anthropicMax.set(model, value);
+  }
+  return anthropicMax.get(model);
+}
+
+/** Sends a request. If a provider has a second address, the one that accepts the key is used from then on. */
+const accepts = new Map();
+async function send(provider, key, { url, headers, body }, signal) {
+  const post = (to) => fetch(to, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body), signal });
+  if (!provider.also) return post(url);
+  if (accepts.has(key)) return post(accepts.get(key));
+  const first = await post(url);
+  if (first.status !== 401) { accepts.set(key, url); return first; }
+  const second = await post(provider.also);
+  if (second.status !== 401) accepts.set(key, provider.also);
+  return second;
+}
+
+/** One model call. onText gets the reply so far. Returns { text, model, finish, input, output, ms }. */
+export async function callModel({ provider: id, model, key, messages, signal, onText }) {
+  const provider = PROVIDERS[id], format = FORMATS[provider.format], began = performance.now();
+  const request = format.request(provider, model, key, messages, await maxTokens(provider, model, key, signal));
+  let response;
+  try {
+    response = await send(provider, key, request, signal);
+  } catch (e) {
+    if (e.name === "AbortError") throw e;
+    throw new ModelError("lost", `The browser could not reach ${provider.name}. Check the connection and any extension that blocks requests.`);
+  }
+  if (!response.ok) throw await problem(response, provider, model);
+  const out = { text: "", model, finish: "", input: 0, output: 0, refused: false };
+  try {
+    for await (const event of streamed(response)) {
+      if (event.error) {
+        const said = `${event.error.type || ""} ${event.error.message || ""}`;
+        throw new ModelError(/rate_limit|overloaded/.test(said) ? "busy" : "lost", `${provider.name} stopped with an error.${said.trim() ? ` It says “${said.trim().slice(0, 240)}”` : ""}`);
+      }
+      const before = out.text.length;
+      format.read(event, out);
+      if (out.text.length > before) onText?.(out.text);
+    }
+  } catch (e) {
+    if (e.name === "AbortError" || e instanceof ModelError) throw e;
+    throw new ModelError("lost", `The connection to ${provider.name} was lost during a reply.`);
+  }
+  if (out.refused) throw new ModelError("refused", `${model} declined to answer.`);
+  // A reply ends with the reason why it stopped or with the provider's end mark. A stream that closes without either was
+  // cut off on the way: what arrived is not the whole reply, so the call counts as a lost connection and is made again.
+  if (!out.finish && !out.ended) throw new ModelError("lost", `The connection to ${provider.name} was lost during a reply.`);
+  // A provider that does not say how many tokens it used: about one token for 3.8 characters, so that the cost and the limit still work.
+  const guess = (characters) => Math.ceil(characters / 3.8);
+  if (!out.input) out.input = guess(messages.reduce((sum, m) => sum + String(m.content).length, 0));
+  if (!out.output) out.output = guess(out.text.length);
+  if (!out.text.trim()) {
+    // A reply without text is paid for as well (a model can think and then write nothing), so the error says what it used.
+    const empty = new ModelError("empty", `${model} returned an empty reply.`);
+    empty.used = { input: out.input, output: out.output, written: out.written || 0, reread: out.reread || 0 };
+    throw empty;
+  }
+  const { refused, ended, ...reply } = out;
+  return { ...reply, ms: Math.round(performance.now() - began) };
+}

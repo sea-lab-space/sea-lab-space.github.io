@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sandbox for AI-written code</title>
+<!-- This page is only ever loaded in a frame with sandbox="allow-scripts", so it has no origin: it cannot read the
+     page around it, its key, or anything stored by the site. The policy below also takes away the network. Every
+     program of an activity runs in a Python of its own, in a worker that the page can end at any time; the programs
+     of the simulated participants of one study share one. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src blob:; connect-src 'none'">
+</head>
+<body>
+<script>
+"use strict";
+function program() {          // the worker: one Python
+  const HOME = "https://python.invalid/";      // no address is ever opened; files come from the page
+  const files = {};
+  let ready = null;
+  const text = (name) => new TextDecoder().decode(files[name]);
+  const load = (code) => {
+    const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+    try { importScripts(url); } finally { URL.revokeObjectURL(url); }
+  };
+  self.fetch = async (address) => {
+    const name = String(address.url || address).split("/").pop();
+    if (!files[name]) throw new TypeError("This program has no network.");
+    return new Response(files[name], { headers: { "Content-Type": name.endsWith(".wasm") ? "application/wasm" : "application/octet-stream" } });
+  };
+  async function python() {
+    load(text("pyodide.js"));
+    load(text("pyodide.asm.mjs").replaceAll("import.meta.url", JSON.stringify(HOME + "pyodide.asm.mjs"))
+      .replace("export default _createPyodideModule", "self._createPyodideModule=_createPyodideModule"));
+    const py = await self.loadPyodide({
+      indexURL: HOME, packageBaseUrl: HOME, createPyodideModule: self._createPyodideModule, lockFileContents: text("pyodide-lock.json"),
+    });
+    py.FS.mkdirTree("/host");
+    for (const name of ["runner.py", "sandbox.py"]) py.FS.writeFile("/host/" + name, files[name]);
+    py.runPython("import sys; sys.path.append('/host'); import runner");
+    return py;
+  }
+  self.onmessage = async ({ data }) => {
+    try {
+      Object.assign(files, data.files);
+      ready ||= python();
+      const py = await ready;
+      if (!data.run) return;
+      const { target, files: own, interaction, packages } = data.run;
+      if (packages.length) await py.loadPackage(packages, { messageCallback() {} });
+      postMessage({ started: true });
+      const runner = py.pyimport("runner");
+      if (interaction) return void postMessage({ result: { result: JSON.parse(runner.interact(JSON.stringify(interaction))) } });
+      for (const [name, content] of Object.entries(own)) {
+        const path = "/work/" + name;
+        py.FS.mkdirTree(path.slice(0, path.lastIndexOf("/")));
+        py.FS.writeFile(path, typeof content === "string" ? content : Uint8Array.from(atob(content.base64), (c) => c.charCodeAt(0)));
+      }
+      postMessage({ result: JSON.parse(runner.run_code(target, JSON.stringify(own))) });
+    } catch (e) {
+      postMessage({ broken: String((e && e.message) || e) });
+    }
+  };
+}
+
+const code = new Blob([`(${program})()`], { type: "text/javascript" });
+const files = {};             // the files of Python, kept for the next worker
+const busy = new Map();       // the worker of every program that is running
+const idle = new Map();       // workers that stay for the participants of one study
+let spare = null;             // a Python that is already started, for the next program
+
+function start() {
+  const worker = new Worker(URL.createObjectURL(code));
+  worker.postMessage({ files });
+  return worker;
+}
+addEventListener("message", ({ source, data }) => {
+  if (source !== parent) return;
+  const { id, keep } = data;
+  Object.assign(files, data.files);
+  if (data.run) {
+    const kept = keep && idle.get(keep)?.pop();
+    const worker = kept || spare || start();
+    if (!kept) spare = null;
+    busy.set(id, worker);
+    const tell = (message) => parent.postMessage({ id, ...message }, "*");
+    const leave = (stays) => {
+      busy.delete(id);
+      if (!stays) return worker.terminate();
+      if (!idle.has(keep)) idle.set(keep, []);
+      idle.get(keep).push(worker);
+    };
+    worker.onerror = (e) => { leave(false); tell({ broken: e.message || "the program could not be started" }); };
+    worker.onmessage = ({ data: message }) => {
+      if (message.result || message.broken) leave(keep && message.result);
+      tell(message);
+    };
+    worker.postMessage({ files: Object.fromEntries(data.run.wheels.map((name) => [name, files[name]])), run: data.run });
+  }
+  if (data.end) { busy.get(id)?.terminate(); busy.delete(id); }
+  if (data.drop) { for (const worker of idle.get(data.drop) || []) worker.terminate(); idle.delete(data.drop); }
+  if (data.warm && !spare) spare = start();
+});
+parent.postMessage({ loaded: true }, "*");
+</script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; script-src &#x27;self&#x27; &#x27;wasm-unsafe-eval&#x27;; worker-src &#x27;self&#x27;; frame-src &#x27;self&#x27;; style-src &#x27;self&#x27;; img-src &#x27;self&#x27; blob: data:; font-src &#x27;self&#x27;; connect-src &#x27;self&#x27; https://api.openai.com https://api.anthropic.com https://generativelanguage.googleapis.com https://api.deepseek.com https://api.moonshot.ai https://api.moonshot.cn https://openrouter.ai; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Drop in an HCI paper. AI redoes every research activity in it. Runs in your browser with your own API key.">
+  <meta name="theme-color" content="#16181d">
+  <title>Are You Doomed by AI?</title>
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Are You Doomed by AI?">
+  <meta property="og:description" content="Drop in an HCI paper. AI redoes every research activity in it.">
+  <link rel="canonical" href="https://sea-lab.space/hci-portrait/try/">
+  <meta name="robots" content="noindex">
+  <meta property="og:url" content="https://sea-lab.space/hci-portrait/try/">
+  <meta property="og:image" content="https://sea-lab.space/hci-portrait/try/assets/share.png">
+  <meta property="og:image:alt" content="Large letters ask “Are you doomed by AI?” on a background that is light on the left and dark on the right, above a box for dropping an HCI paper.">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebPage", "@id": "https://sea-lab.space/hci-portrait/try/#webpage", "url": "https://sea-lab.space/hci-portrait/try/", "name": "Are You Doomed by AI?", "description": "Drop in an HCI paper. AI redoes every research activity in it. Runs in your browser with your own API key.", "isPartOf": {"@id": "https://sea-lab.space/hci-portrait/#webpage"}, "about": {"@id": "https://sea-lab.space/publication/jiang-are-2027/#article"}, "publisher": {"@id": "https://sea-lab.space/#organization"}}]}</script>
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/anton.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/style.css">
+  <script type="module" src="assets/app.js"></script>
+</head>
+<body data-stage="ask">
+  <a class="skip" href="#main">Skip to content</a>
+  <noscript><p class="plain">This page needs JavaScript. It runs in your browser and has no server.</p></noscript>
+
+  <main id="main">
+    <!-- 1. The question. A script lays a dark copy over the right part. -->
+    <section class="ask lens" id="ask" aria-label="Are you doomed by AI?">
+      <div class="side side-human">
+        <header class="bar">
+          <a class="mark" href="https://sea-lab.space/hci-portrait/">Are We Doomed? <span>Characterizing AI as an HCI Researcher</span></a>
+          <nav aria-label="About this page"><a href="https://sea-lab.space/hci-portrait/">The paper</a><a href="https://sea-lab.space/hci-portrait/codebook.html">The codebook</a></nav>
+        </header>
+        <h1 class="question"><span>Are you</span> <span>doomed</span> <span>by AI?</span></h1>
+        <div class="offer">
+          <button type="button" class="drop" data-act="choose">
+            <svg viewBox="0 0 40 48" width="40" height="48" aria-hidden="true"><path d="M4 2h22l10 10v34H4z"/><path d="M26 2v10h10"/><path d="M20 38V20m-7 7 7-7 7 7"/></svg>
+            <span class="with-mouse"><b>Drop your HCI paper here</b><small>or click to choose a PDF</small></span>
+            <span class="by-touch"><b>Choose your HCI paper</b><small>a PDF on this device</small></span>
+          </button>
+          <p>AI redoes each research activity in your paper.</p>
+          <p class="cost">You need your own API key. A paper may cost about $10 to more than $100 with a powerful large language model.</p>
+          <p class="cost">Everything runs in your browser. Your paper and your key go only to the model provider you choose.</p>
+          <p class="more"><button type="button" class="text-btn" data-act="resume" hidden>Back to your last paper</button><button type="button" class="text-btn" data-act="example" hidden>Watch an example</button><button type="button" class="text-btn" data-act="local">Run it on your own computer</button></p>
+        </div>
+      </div>
+    </section>
+    <input type="file" id="file" accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" hidden>
+
+    <!-- 2. The pages of the paper, and the key -->
+    <section class="two" id="key-stage" hidden>
+      <div class="pages-side">
+        <div class="pages" id="pages" aria-hidden="true"></div>
+        <p class="file-line"><span id="file-name"></span><button type="button" class="text-btn" data-act="restart">Choose another paper</button></p>
+      </div>
+      <div class="dark-side">
+        <form id="key-form" autocomplete="off">
+          <h2 class="loud">Now we need an API key.</h2>
+          <p class="lead">Everything runs in your browser. Your paper and your key go only to the model provider you choose.</p>
+          <fieldset class="chips"><legend>Provider</legend><div id="providers"></div></fieldset>
+          <label class="field">Model, and what a whole paper usually costs <select id="model" aria-describedby="cost-note model-note"></select></label>
+          <p class="hint" id="cost-note">The price is an estimate. AI decides how many participants to simulate, and a run with many participants costs more.</p>
+          <p class="hint" id="model-note" hidden>We have not tested this model. A less powerful model may not finish every activity.</p>
+          <div class="field asks-key">
+            <span><label for="key">API key</label> <button type="button" class="help" id="key-help-button" aria-label="How we handle your key" aria-expanded="false" aria-controls="key-help">?</button>
+              <span class="tip" id="key-help">We never see your key. The page sends it from your browser straight to the provider you chose, and to no one else. It is not saved, so it is gone when you reload or close this tab. To be safe, make a key for this run, set a spending limit on it if your provider lets you, and delete it afterwards.</span></span>
+            <input id="key" type="password" required spellcheck="false" autocomplete="off" placeholder="Paste it here" aria-describedby="key-help">
+          </div>
+          <button type="submit" class="go">Read my paper</button>
+          <p class="hint" id="read-price"></p>
+          <p class="hint">Do not want to paste a key here? <button type="button" class="text-btn" data-act="local">Run it on your own computer</button></p>
+        </form>
+        <div id="example-intro" hidden>
+          <h2 class="loud">A recorded run.</h2>
+          <p class="lead" id="example-lead"></p>
+          <p class="row"><button type="button" class="go" data-act="watch" id="example-watch"></button><button type="button" class="line-btn" data-act="skip">Skip to the result</button></p>
+        </div>
+        <div id="reading" hidden>
+          <h2 class="loud">AI is reading your paper.</h2>
+          <p class="lead" id="reading-line" role="status"></p>
+          <ol id="found"></ol>
+          <p class="trouble" id="reading-trouble" hidden></p>
+          <p class="row"><button type="button" class="line-btn" data-act="again-reading" id="again-reading" hidden>Try again</button><button type="button" class="line-btn" data-act="restart">Stop</button></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. The activity graph, the work of the AI, and the portrait -->
+    <section class="board-stage" id="board-stage" hidden>
+      <header class="board-head">
+        <a class="mark" href="./" data-act="home">Are We Doomed?</a>
+        <h2 id="paper-title"></h2>
+        <button type="button" class="text-btn" data-act="restart">Another paper</button>
+      </header>
+      <!-- what the squares mean, and before the work starts, what can be done with the graph of one's own paper -->
+      <div class="how" id="how">
+        <span><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="5" height="5"/><rect x="9.5" y="1.5" width="5" height="5"/><rect x="1.5" y="9.5" width="5" height="5"/><rect x="9.5" y="9.5" width="5" height="5"/></svg>Each square is one dimension of the codebook</span>
+        <span class="op for-graph with-mouse"><svg viewBox="0 0 20 16" aria-hidden="true"><rect x="1.5" y="1.5" width="5" height="5"/><rect x="8.5" y="1.5" width="5" height="5"/><rect x="1.5" y="8.5" width="5" height="5"/><path d="M12 9l6.5 2.6-2.8 1 -1 2.8z" fill="currentColor" stroke="none"/></svg>Click an activity to change it</span>
+        <span class="op for-graph with-mouse"><svg viewBox="0 0 26 16" aria-hidden="true"><circle cx="4" cy="8" r="3"/><path d="M7.5 8h16M19.5 4l4 4-4 4"/></svg>Drag from one activity to another to link them</span>
+        <span class="op for-graph with-mouse"><svg viewBox="0 0 26 16" aria-hidden="true"><path d="M1 8h7M18 8h7M10 5l6 6M16 5l-6 6"/></svg>Click a line to remove it</span>
+        <span class="op for-graph by-touch">Tap an activity to change it or its links</span>
+      </div>
+      <div class="board lens" id="board"></div>
+
+      <div class="dock" id="dock-start">
+        <div class="dock-main">
+          <h3 class="loud" id="start-title"></h3>
+          <p id="start-hint"></p>
+          <button type="button" class="line-btn" data-act="add" id="add-activity">Add an activity</button>
+          <p class="changed" id="changed" role="status" hidden><span id="changed-text"></span> <button type="button" class="text-btn" data-act="undo" id="undo">Undo</button> <button type="button" class="text-btn" data-act="redo" id="redo" hidden>Redo</button></p>
+        </div>
+        <form id="start-form">
+          <fieldset class="choice"><legend>What AI gets to work with</legend>
+            <label><input type="radio" name="condition" value="ai-alone" checked><span><b>Only its own work (AI-Alone)</b><small>It builds on what it did in earlier activities.</small></span></label>
+            <label><input type="radio" name="condition" value="human-handoff"><span><b>Your earlier work (Human-Handoff)</b><small>It builds on what your paper did before.</small></span></label>
+          </fieldset>
+          <div class="price"><p><b id="price"></b><small id="price-note"></small></p><label>Pause the run at $<input id="limit" type="number" min="0.01" step="any" inputmode="decimal"></label></div>
+          <button type="submit" class="go">Let AI redo my paper</button>
+          <button type="button" class="line-btn" data-act="skip" id="start-skip" hidden>Skip to the result</button>
+        </form>
+      </div>
+
+      <div class="dock" id="dock-run" hidden>
+        <div class="now"><p class="label" id="now-label">AI at work</p><h3 id="now-name"></h3><p id="now-what"></p></div>
+        <div class="live" id="live" aria-hidden="true"></div>
+        <div class="numbers">
+          <p><b id="n-done"></b><span>activities</span></p><p><b id="n-time"></b><span>time</span></p><p><b id="n-cost"></b><span id="n-cost-label">so far</span></p>
+          <button type="button" class="line-btn" data-act="pause" id="run-pause">Pause</button>
+          <button type="button" class="line-btn" data-act="skip" id="run-skip" hidden>Skip to the result</button>
+        </div>
+        <form class="stopped" id="stopped" hidden>
+          <p id="stopped-why" role="alert"></p>
+          <label id="stopped-key" hidden>API key <input type="password" autocomplete="off" spellcheck="false"></label>
+          <label id="stopped-limit" hidden>New limit $<input type="number" min="0.01" step="any" inputmode="decimal"></label>
+          <button type="submit" class="go">Continue</button>
+        </form>
+      </div>
+
+      <div class="dock" id="dock-done" hidden>
+        <p class="score" aria-hidden="true"><b id="big"></b><span id="big-unit"></span></p>
+        <div class="dock-main">
+          <h3 id="done-title"></h3>
+          <p><span id="done-did"></span> <span id="done-how"></span> <span id="done-open"></span></p>
+          <p class="small"><span id="done-cost" hidden></span> This is one run on one paper. All participants were simulated by AI, so do not use them as evidence.</p>
+        </div>
+        <div class="dock-acts">
+          <button type="button" class="go" data-act="picture">Save the picture</button>
+          <a class="line-btn" id="to-findings" href="https://sea-lab.space/hci-portrait/#risks">What we found across 100 papers</a>
+          <button type="button" class="line-btn" data-act="bundle">Download everything</button>
+          <button type="button" class="line-btn" data-act="back" id="back-to-graph">Back to the graph</button>
+        </div>
+      </div>
+      <p class="visually-hidden" id="spoken" role="status"></p>
+      <div class="cast" id="cast" aria-label="Participants that AI simulated" hidden></div>
+    </section>
+  </main>
+
+  <dialog id="detail" aria-labelledby="detail-name"></dialog>
+  <dialog id="person" aria-labelledby="person-name"></dialog>
+  <footer class="foot"><p>From <a href="https://sea-lab.space/hci-portrait/">Are We Doomed? Characterizing AI as an HCI Researcher</a> (CHI 2027). The code is released under the <a href="https://opensource.org/license/mit">MIT License</a>, and the codebook and prompts under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p></footer>
+  <dialog id="local" class="is-small" aria-labelledby="local-title">
+    <div class="small-card local">
+      <h2 id="local-title">Run it on your own computer</h2>
+      <p>The pipeline as released with the paper. It needs Python 3.10 or later, and Docker on systems other than macOS.</p>
+      <a class="go" href="assets/hci-portrait-code.zip" download>Download the code <small>ZIP, 0.3 MB</small></a>
+      <p>Install the SDK for your provider and set its API key in your environment. Then run these commands in the unzipped folder, with your paper as <code>my_paper.md</code> or a PDF.</p>
+      <ol class="commands" id="local-commands"><li><code>python generation/hcip.py setup-sandbox</code></li><li><code>python -m pip install google-genai==1.63.0</code></li><li><code>python generation/hcip.py prepare --paper my_paper.md --out runs/my_paper --provider google --model gemini-3.1-pro-preview</code></li><li><code>python generation/hcip.py check runs/my_paper</code></li><li><code>python generation/hcip.py run runs/my_paper --provider google --model gemini-3.1-pro-preview</code></li></ol>
+      <p>In the paper, human researchers reviewed all drafted activity graphs, passages, and task briefs against the source papers and revised them as needed. Follow runs/my_paper/REVIEW.md to review the activity graph, source passages, and task briefs. The README in the folder has all instructions.</p>
+      <p class="row"><button type="button" class="line-btn" data-act="copy-local">Copy the commands</button><button type="button" class="line-btn" data-act="close-local">Close</button></p>
+    </div>
+  </dialog>
+</body>
+</html>
