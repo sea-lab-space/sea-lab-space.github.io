@@ -39,6 +39,7 @@ function stage(name, stay = false) {
   $("key-stage").hidden = name !== "key" && name !== "read";
   $("key-form").hidden = name !== "key" || Boolean(run?.example);
   $("example-intro").hidden = name !== "key" || !run?.example;
+  if (name === "key") keptNote();
   $("reading").hidden = name !== "read";
   $("board-stage").hidden = !["graph", "run", "done"].includes(name);
   for (const dock of ["start", "run", "done"]) $(`dock-${dock}`).hidden = dock !== { graph: "start" }[name] && dock !== name;
@@ -175,6 +176,16 @@ const showHelp = (on) => $("key-help-button").setAttribute("aria-expanded", on);
 $("key-help-button").addEventListener("click", () => showHelp($("key-help-button").getAttribute("aria-expanded") !== "true"));
 document.addEventListener("click", (e) => { if (!e.target.closest(".asks-key")) showHelp(false); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") showHelp(false); });
+
+/** Above "Read my paper": the run that this browser keeps, which reading a paper removes. A finished run can be downloaded. */
+async function keptNote() {
+  const note = $("kept-note");
+  note.hidden = true;
+  const last = run?.example ? null : await store.saved();
+  if (!last?.graph || document.body.dataset.stage !== "key") return;
+  note.textContent = `This browser keeps only one run. Reading this paper will remove “${(last.title || last.name).slice(0, 60)}”.${last.finished ? " To keep it, open it again and choose “Download everything” first." : ""}`;
+  note.hidden = false;
+}
 
 $("key-form").addEventListener("submit", async (e) => {
   e.preventDefault();
