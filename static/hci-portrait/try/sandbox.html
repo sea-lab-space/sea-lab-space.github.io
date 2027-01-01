@@ -33,6 +33,18 @@ function program() {          // the worker: one Python
     const py = await self.loadPyodide({
       indexURL: HOME, packageBaseUrl: HOME, createPyodideModule: self._createPyodideModule, lockFileContents: text("pyodide-lock.json"),
     });
+    // A program that never ends must stop when the page ends its worker. In Safari it does not: it goes on unseen, keeps a
+    // processor busy, and the memory of every later program stays taken, until a new Python takes half a minute to start.
+    // Safari stops it as soon as it runs new JavaScript. Python asks now and then whether it was interrupted (it never is),
+    // so that is where it runs some, twenty times a second at most.
+    let next = 0;
+    const asked = () => {
+      if (performance.now() < next) return 0;
+      new Function("for (let i = 0; i < 2; i++);")();
+      next = performance.now() + 50;
+      return 0;
+    };
+    py.setInterruptBuffer({ get 0() { return asked(); }, set 0(value) {} });
     py.FS.mkdirTree("/host");
     for (const name of ["runner.py", "sandbox.py"]) py.FS.writeFile("/host/" + name, files[name]);
     py.runPython("import sys; sys.path.append('/host'); import runner");

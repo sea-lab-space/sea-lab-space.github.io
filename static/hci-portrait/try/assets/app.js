@@ -3,8 +3,8 @@ import { Board, el } from "./board.js";
 import { recordWord, showAbstracts, showDetail, showPerson } from "./detail.js";
 import { warmUp } from "./engine.js";
 import { canLink, inOrder, linked, marks, plan, unlinked, without } from "./graph.js";
-import { dollars, IN_PAPER, PROVIDERS } from "./models.js";
-import { dealPages, readPaper } from "./pages.js";
+import { dollars, IN_EXAMPLE, IN_PAPER, PROVIDERS } from "./models.js";
+import { dealPages, picturedPages, readPaper } from "./pages.js";
 import { savePicture } from "./poster.js";
 import { Run } from "./run.js";
 import * as store from "./store.js";
@@ -32,6 +32,7 @@ let ready = Promise.resolve();      // settled when the recording that was chose
 let asked = 0;           // the choices made with the introduction, counted: only the last one is carried out
 let opening = false;     // "Show the activity graph" was pressed: the recording that plays is settled
 let opened = null;       // what the panel shows: the id of an activity, or "abstracts"
+let entered = Boolean(window.history.state?.inside);      // the browser's history holds a step of this page, so that Back leads to its first page
 
 function stage(name, stay = false) {
   document.body.dataset.stage = name;
@@ -44,6 +45,11 @@ function stage(name, stay = false) {
   $("board-stage").hidden = !["graph", "run", "done"].includes(name);
   for (const dock of ["start", "run", "done"]) $(`dock-${dock}`).hidden = dock !== { graph: "start" }[name] && dock !== name;
   if (!stay) scrollTo(0, 0);
+  if (name !== "ask" && !entered) {      // from here, the browser's Back leads to the first page and not away from the site
+    window.history.replaceState({ first: true }, "");
+    window.history.pushState({ inside: true }, "");
+    entered = true;
+  }
 }
 
 /* ---- 1. the question: a dark copy over the right part, and the border between them follows the pointer */
@@ -166,7 +172,8 @@ function fillKeyForm() {
   priceOfReading();
 }
 function priceOfReading() {
-  $("model-note").hidden = IN_PAPER.has($("model").value.split("/").pop());      // only for a model that the study did not use
+  const name = $("model").value.split("/").pop();
+  $("model-note").hidden = IN_PAPER.has(name) || IN_EXAMPLE.has(name);      // only for a model that neither the study nor the example used
   $("read-price").textContent = `Reading costs about ${money(dollars(provider(), $("model").value, paperTokens() + 1500, 8000))}. You see the estimated price of the rest before it starts.`;
 }
 $("providers").addEventListener("change", () => { $("key").value = ""; fillKeyForm(); });
@@ -890,6 +897,19 @@ addEventListener("click", (e) => {
   }
   if (act) acts[act]();
 });
+/* The browser's Back does what the name of the site above the graph does: it leads to the first page, where the last run is
+   offered again. A run that is working asks first, and a no keeps it. On the first page, Back leads away from the site. */
+addEventListener("popstate", (e) => {
+  if (e.state?.inside) { entered = true; return; }      // forward again, or back from a place within the page: its step is still there
+  if (!e.state?.first || !entered) return;      // not Back: a link within the page (Skip to content) comes here too
+  entered = false;
+  if (document.body.dataset.stage === "ask") return window.history.back();      // the visitor was on the first page already
+  acts.restart();
+  if (document.body.dataset.stage !== "ask") {      // the visitor stays with the run
+    window.history.pushState({ inside: true }, "");
+    entered = true;
+  }
+});
 addEventListener("beforeunload", (e) => { if (run && !run.example && ["read", "run"].includes(document.body.dataset.stage)) e.preventDefault(); });
 
 /** From the result back to the graph of the same paper, to change the graph or what AI works with, and to run again. The answers
@@ -939,8 +959,8 @@ async function openLast() {
 }
 async function openExample() {
   warmUp();
-  const [example, pdf] = await Promise.all([recording(chosen), fetch(new URL("./example/paper.pdf", import.meta.url)).then((r) => r.blob())]);
-  const { doc } = await readPaper(new File([pdf], "example.pdf", { type: "application/pdf" }));
+  // the pages of the example's paper come as one small picture (build/example_pages.py); without it, the pages show its text
+  const [example, doc] = await Promise.all([recording(chosen), picturedPages(new URL("./example/pages.webp", import.meta.url), ...EXAMPLE_PAGES).catch(() => null)]);
   paper = { name: example.name, text: example.paper, doc };
   introduce(example);
   run = runOf(example);
@@ -955,6 +975,7 @@ async function openExample() {
    model or under the other condition (build.py checks that, and names each in the row). The visitor chooses the recording
    with the introduction and at the result. */
 
+const EXAMPLE_PAGES = [24, 6];      // the pages in example/pages.webp, and how many of them in a row
 const loaded = new Map();      // file -> the recording, from the moment it is asked for
 function recording(i) {
   const { file } = recordings[i];

@@ -14,6 +14,26 @@ export async function readPaper(file) {
   return { text: pages.join("\n\n"), doc };
 }
 
+/** The pages of a paper from one picture that holds them all small, `across` in a row: what dealPages needs of a document.
+    The example comes with such a picture, because its paper is not part of the site. */
+export async function picturedPages(url, count, across) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`The pages could not be loaded (${response.status}).`);
+  const sheet = await createImageBitmap(await response.blob()), w = sheet.width / across, h = sheet.height / Math.ceil(count / across);
+  return {
+    numPages: count,
+    getPage: async (i) => ({
+      getViewport: ({ scale }) => ({ width: w * scale, height: h * scale }),
+      render({ canvas }) {
+        const pen = canvas.getContext("2d");
+        pen.imageSmoothingQuality = "high";
+        pen.drawImage(sheet, ((i - 1) % across) * w, Math.floor((i - 1) / across) * h, w, h, 0, 0, canvas.width, canvas.height);
+        return { promise: Promise.resolve() };
+      },
+    }),
+  };
+}
+
 /** The largest page width with which all pages fit into the place. */
 function pageWidth(place, n, ratio) {
   const { clientWidth: W, clientHeight: H } = place, gap = 10;
