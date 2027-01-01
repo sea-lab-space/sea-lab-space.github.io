@@ -121,11 +121,18 @@ const byKeyboard = (click) => click.detail === 0;      // a click that came from
 let pressed = "";      // the button of a panel's head that the keyboard has just pressed, by its name
 const step = (name, sign, go) => el("button", { type: "button", className: "line-btn", "aria-label": name, onclick: (e) => { pressed = byKeyboard(e) ? name : ""; go(); } }, sign);
 
-/** Fills a panel anew. Its button for the next or the one before keeps the focus of the keyboard, so that it can be pressed again. */
+const called = (button) => button.getAttribute("aria-label") || button.textContent;      // a button of a panel's head, by its name
+
+/** Fills a panel anew. The choice or the button of the head that the keyboard is on keeps the focus, so that it can be pressed (again). */
 function fill(dialog, parts) {
+  // A visitor may have tabbed to the other group, or to a button of the head, while the new recording loaded.
+  // Read the current focus immediately before replacing the controls.
+  const group = dialog.querySelector(".models input:focus")?.name, at = dialog.querySelector("nav button:focus-visible");
+  const button = pressed || (at ? called(at) : "");
   dialog.replaceChildren(...parts.filter(Boolean));      // a part that is not there is left out: replaceChildren() would write null out as a word
   if (!dialog.open) dialog.showModal();
-  else if (pressed) dialog.querySelector(`nav [aria-label="${pressed}"]`)?.focus({ preventScroll: true });
+  else if (group) dialog.querySelector(`.models input[name="${group}"]:checked`)?.focus({ preventScroll: true });
+  else if (button) [...dialog.querySelectorAll("nav button")].find((b) => called(b) === button)?.focus({ preventScroll: true });
   pressed = "";
   dialog.scrollTop = 0;
 }
@@ -267,16 +274,14 @@ function process(v) {
 /** The abstract of the paper and the abstract that AI wrote for what it did in this run, side by side. Where the example has
     recordings of several models, the row that chooses among them (app.js, models) is the first thing on AI's side. */
 export function showAbstracts(dialog, { paper, own, ai, models = null }) {
-  dialog.replaceChildren(
+  fill(dialog, [
     el("header", { className: "detail-head is-plain" },
       el("div", {}, el("h2", { id: "detail-name" }, "Abstract"), el("p", {}, "AI wrote its abstract from what it wrote for the activities of this run.")),
       el("nav", {}, el("button", { type: "button", className: "line-btn", onclick: () => dialog.close() }, "Close"))),
     el("div", { className: "halves-head" }, el("h3", {}, paper), el("h3", {}, "AI")),
     el("div", { className: "halves" },
       el("div", { className: "half half-human" }, el("div", { className: "prose" }, own ? el("p", {}, own) : el("p", { className: "small" }, "The abstract could not be read from the text of the paper."))),
-      el("div", { className: "half half-ai" }, models, el("div", { className: "prose" }, ...markdown(ai)))));
-  if (!dialog.open) dialog.showModal();
-  dialog.scrollTop = 0;
+      el("div", { className: "half half-ai" }, models, el("div", { className: "prose" }, ...markdown(ai))))]);
 }
 
 /** What one simulated participant said. An interview is a list of turns, "**Researcher:** …" and "**P01:** …", as the

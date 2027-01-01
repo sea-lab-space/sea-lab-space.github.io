@@ -941,6 +941,7 @@ const acts = {
     clearInterval(clock);
     skipped();
     switching = opening = false;
+    clearRecordingError();
     document.body.classList.remove("is-switching");
     notice();
     offerLast();
@@ -1002,7 +1003,11 @@ addEventListener("popstate", (e) => {
   if (at === "ask" && !forwardView) { ++visit; return window.history.back(); }
   // What was still on its way counts as there, so that the next Forward leads to it: the visitor's own run while the first page is
   // still on the screen, and the graph or the result of a recording.
-  const view = at === "ask" ? forwardView : { at: skipping ? "done" : opening && run.example?.graph ? "graph" : at, example: run?.example };
+  // The selection can already have changed while the last loaded recording is still on screen.
+  const view = at === "ask" ? forwardView : {
+    at: skipping ? "done" : opening && run?.example?.graph ? "graph" : at,
+    example: run?.example, selection: chosen,
+  };
   if (acts.restart()) {
     forwardView = view;
   } else {      // The visitor chose to stay with the run.
@@ -1012,13 +1017,15 @@ addEventListener("popstate", (e) => {
 });
 
 // Forward reopens an example locally. Never keep a key or repeat a paid request for navigation.
-function restoreView({ at, example }) {
+function restoreView({ at, example, selection }) {
   ++visit;
   if (!example) {
     if (at === "key" || at === "read") return showPaper();
     return openLast();
   }
   showExample(example);
+  // Reuse the ordinary selection and its pending download. Playback waits for it via ready.
+  if (selection !== example.at) choose(selection);
   if (at === "graph" || at === "done") playExample(at === "done");
 }
 addEventListener("beforeunload", (e) => { if (atWork()) e.preventDefault(); });
@@ -1129,6 +1136,7 @@ function runOf(example) {
 }
 /** The words under "A recorded run." Those that the recording names in `link` lead to the website of the paper. */
 function introduce(example) {
+  $("example-lead").style.removeProperty("min-height");
   const text = example.intro || `AI read this paper and redid each of its research activities with ${example.label}. You can watch the recording (faster than the actual run). No key needed.`;
   const at = example.link ? text.indexOf(example.link) : -1;
   $("example-lead").replaceChildren(...(at < 0 ? [text]
@@ -1178,6 +1186,10 @@ function choose(i) {
   // out, and whatever comes of it, the row then shows the recording that is there.
   const turn = ++asked;
   $("example-error").hidden = true;
+  // Do not leave the previous model's name under the new choice or move the play buttons.
+  const lead = $("example-lead");
+  lead.style.minHeight = lead.getBoundingClientRect().height + "px";
+  lead.textContent = `Loading ${recordings[i].label} …`;
   chosen = i;
   showChoice();
   const settle = () => { if (turn !== asked) return; if (run?.example) chosen = run.example.at; showChoice(); };
@@ -1187,21 +1199,28 @@ function choose(i) {
   }, () => {
     if (turn !== asked) return;
     settle();
+    introduce(run.example);
     $("example-error").textContent = "The selected recording could not be loaded. Check your connection and select it again.";
     $("example-error").hidden = false;
   });
 }
 
+function clearRecordingError() {
+  const error = document.querySelector(".recording-error");
+  if (!error) return;
+  const inDock = error.closest("#models-done");
+  error.remove();
+  if (inDock) fitBar();
+}
+
 /** At the result of the example, to the result of another of its recordings: the same paper as another model redid it. The
     pipeline gets the recorded replies at once, as when a recording is skipped. What is on the screen stays until the other
     result is ready (finished), and a panel that is open then shows the same activity, or the abstract, of the other one. */
-let refocus = false;
 async function switchTo(i) {
   const before = chosen, was = run;
   let next = null;
+  clearRecordingError();
   switching = true;
-  // the part of the row that has the focus, in a panel that is open: the focus goes back there when the panel shows the other recording
-  refocus = $("detail").open && $("detail").contains(document.activeElement) && (document.activeElement.closest(".models-under") ? ".models-under" : ".models");
   chosen = i;
   showChoice();
   document.body.classList.add("is-switching");
@@ -1224,7 +1243,12 @@ async function switchTo(i) {
       switching = false;
       document.body.classList.remove("is-switching");
       chosen = was.example.at ?? before;
-      return showChoice();
+      showChoice();
+      const row = document.querySelector("#detail[open] .models") || $("models-done");
+      row.append(el("p", { className: "recording-error trouble", role: "alert" },
+        `Could not load ${recordings[i].label}. Check your connection and select it again to retry.`));
+      if (row === $("models-done")) fitBar();
+      return;
     }
     if (!next || run !== next) return;
     notSwitched();
@@ -1238,10 +1262,9 @@ function notSwitched() {
   if ($("detail").open) $("detail").close();
   stage("run");
 }
-async function reopen() {
+function reopen() {
   if (!$("detail").open || !opened) return;
-  if (opened === "abstracts") abstracts(); else await detail(opened);
-  if (refocus) $("detail").querySelector(`${refocus} input:checked`)?.focus({ preventScroll: true });
+  if (opened === "abstracts") abstracts(); else detail(opened);
 }
 
 await offerLast();
