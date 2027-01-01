@@ -4,10 +4,11 @@
 
 const LONG_REPLY = 32000;   // tokens, if the limit of an Anthropic model cannot be read
 
-// US dollars for a million tokens of input and of output, as the providers listed them on 25 December 2026, the most capable
-// model first. Small models are left out, because their work often does not pass the checks of the pipeline. An Anthropic
-// model has two more prices, for input that is written to Anthropic's cache and for input that is read from it: the page asks
-// for this cache, as the released package does.
+// US dollars for a million tokens of input and of output, as the providers listed them on 25 December 2026 (for the models
+// that were added after the example was recorded with them, on 31 December 2026), the most capable model first. Small models
+// are left out, because their work often does not pass the checks of the pipeline. An Anthropic model has two more prices,
+// for input that is written to Anthropic's cache and for input that is read from it: the page asks for this cache, as the
+// released package does.
 export const PROVIDERS = {
   openai: {
     name: "OpenAI", format: "openai", url: "https://api.openai.com/v1/chat/completions",
@@ -23,7 +24,10 @@ export const PROVIDERS = {
   },
   deepseek: {
     name: "DeepSeek", format: "openai", url: "https://api.deepseek.com/chat/completions",
-    models: { "deepseek-v4-pro": [1.32, 3.96] },
+    // The longest reply that DeepSeek allows. Without a limit in the request a reply ends at 64,000 tokens, thinking included,
+    // and each recording of the example with DeepSeek V4.1 Flash holds a reply of about 140,000.
+    most: 393216,
+    models: { "deepseek-v4-pro": [1.32, 3.96], "deepseek-flash": [0.3, 1.2] },      // deepseek-flash is DeepSeek's name for DeepSeek V4.1 Flash
   },
   kimi: {
     name: "Kimi", format: "openai", url: "https://api.moonshot.ai/v1/chat/completions",
@@ -35,12 +39,15 @@ export const PROVIDERS = {
     models: {
       "openai/gpt-6.3-astra": [8, 40], "anthropic/claude-fable-5.2": [8, 40], "google/gemini-4-carbon": [4, 20], "x-ai/grok-4.7": [2, 6],
       "qwen/qwen4-max": [1.425, 4.275], "z-ai/glm-5.4": [1.4, 4.4], "mistralai/mistral-large-4-0": [0.7, 2.1],
+      "qwen/qwen3.5-397b-a17b": [0.5, 3.6],
       "openai/gpt-5.6-sol": [5.5, 33], "anthropic/claude-fable-5": [10, 50], "google/gemini-3.1-pro-preview": [2, 12],
     },
   },
 };
 // The models that carried out the research in the paper
 export const IN_PAPER = new Set(["gpt-5.6-sol", "claude-fable-5", "gemini-3.1-pro-preview"]);
+// The other models with which the example was recorded
+export const IN_EXAMPLE = new Set(["gemini-4-carbon", "claude-opus-5-6", "qwen3.5-397b-a17b", "deepseek-flash"]);
 
 /** What a number of tokens costs, or null if the price of the model is not known. Of the input, `written` tokens went into
     the provider's cache and `reread` tokens came out of it; they have their own prices where a model lists them. */
@@ -96,7 +103,7 @@ const FORMATS = {
   openai: {
     request: (p, model, key, messages) => ({
       url: p.url, headers: { Authorization: "Bearer " + key },
-      body: { model, messages, stream: true, stream_options: { include_usage: true } },
+      body: { model, messages, stream: true, stream_options: { include_usage: true }, ...(p.most ? { max_tokens: p.most } : {}) },
     }),
     read(e, out) {
       if (e.ended) out.ended = true;
