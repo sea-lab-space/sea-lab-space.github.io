@@ -28,7 +28,8 @@ h1, h2, h3, h4, h5, p, ol, ul, fieldset, blockquote { margin: 0; padding: 0; bor
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-:focus-visible { outline: 3px solid #4da3ff; outline-offset: 3px; }
+:focus-visible, .side-ai .is-focused { outline: 3px solid #4da3ff; outline-offset: 3px; }
+.prose:focus-visible, main:focus-visible { outline: none; }      /* what the keyboard goes on from: a whole text (detail.js, beginning), or the page after “Skip to content” */
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .skip { position: absolute; left: -999px; z-index: 9; padding: 8px 12px; background: var(--ink); color: var(--paper); }
 .skip:focus { left: 8px; top: 8px; }
@@ -64,7 +65,7 @@ a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; 
 /* in a low window the question is a little smaller, so that the links under the box stay above the lower edge (the box has three lines under it since 27 December 2026) */
 @media (max-height: 800px) and (min-width: 700px) { .question { font-size: min(27vw, 19.3vh); } }
 .offer { display: grid; justify-items: center; gap: 12px; padding: 10px 20px 30px; text-align: center; }
-.offer > p { max-width: 920px; font-size: 16.5px; font-weight: 600; }
+.offer > p { max-width: 920px; overflow-wrap: anywhere; font-size: 16.5px; font-weight: 600; }
 .offer > p.cost { margin-top: -6px; font-size: 14.5px; font-weight: 700; }
 .drop { display: flex; align-items: center; gap: 18px; padding: 15px 30px 15px 24px; border: 2.5px dashed currentColor; background: none; text-align: left; transition: transform 0.2s; }
 .drop:hover, .drop.is-focus { transform: scale(1.03); }
@@ -80,18 +81,18 @@ body.is-over .drop { transform: scale(1.12); border-style: solid; }
 
 /* 2. The pages, and the key */
 .two { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); min-height: 100vh; min-height: 100svh; }
-.pages-side { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 14px; height: 100vh; height: 100svh; padding: 34px 34px 20px; position: sticky; top: 0; }
-.pages { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 10px; min-height: 0; perspective: 1200px; }
+.pages-side { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 14px; height: 100vh; height: 100svh; min-height: 200px; padding: 34px 34px 20px; position: sticky; top: 0; }
+.pages { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 10px; min-height: 0; perspective: 1200px; overflow: clip; overflow-clip-margin: 10px; pointer-events: none; }
 .page { position: relative; width: var(--page); height: calc(var(--page) * var(--ratio)); background: #fff; box-shadow: 0 1px 2px rgb(22 24 29 / 0.14), 0 6px 18px rgb(22 24 29 / 0.09); overflow: hidden; animation: deal 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.15) calc(var(--i) * 32ms) both; }
 .page canvas { display: block; width: 100%; height: 100%; animation: appear 0.4s both; }
-.page.is-text { padding: 6px; font-size: 3px; line-height: 1.35; }
+.page.is-text { padding: min(6px, calc(var(--page) / 5)); font-size: 3px; line-height: 1.35; }
 .page::after { content: ""; position: absolute; inset: 0; background: var(--ink); mix-blend-mode: difference; transform: translateY(-101%); }
 .pages.is-read .page::after { animation: scan 3.6s cubic-bezier(0.6, 0, 0.4, 1) calc(var(--i) * 130ms) infinite; background: #fff; }
 @keyframes deal { from { opacity: 0; transform: translate(0, 60vh) rotate(var(--turn)) scale(1.5); } }
 @keyframes appear { from { opacity: 0; } }
 @keyframes scan { 0% { transform: translateY(-101%); } 30%, 45% { transform: translateY(0); } 75%, 100% { transform: translateY(101%); } }
 .file-line { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 20px; font-size: 14.5px; font-weight: 600; }
-.file-line span { overflow: hidden; text-overflow: ellipsis; }
+.file-line span { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .dark-side { display: grid; align-content: center; padding: 34px clamp(24px, 4vw, 64px); background: var(--ink); color: var(--paper); }
 .dark-side .loud { font-size: clamp(44px, 5.4vw, 84px); }
 .dark-side form, #reading, #example-intro { display: grid; gap: 16px; max-width: 540px; }
@@ -140,7 +141,16 @@ body.is-over .drop { transform: scale(1.12); border-style: solid; }
 .is-switching :is(.score, #dock-done .dock-main > :not(.models), .cast, #detail .half-ai > :not(.models)) { opacity: 0.4; transition: opacity 0.15s; }
 .is-switching :is(.board, .cast, .dock-acts, .detail-head nav) { pointer-events: none; }
 .field { display: grid; gap: 6px; }
-.field input, .field select { width: 100%; padding: 12px 13px; border: 1.5px solid #6a6f7b; border-radius: 0; background: #22252c; color: var(--paper); font-size: 16px; font-weight: 600; }
+.field input, .field select, #model-value { width: 100%; padding: 12px 13px; border: 1.5px solid #6a6f7b; border-radius: 0; background: #22252c; color: var(--paper); font-size: 16px; font-weight: 600; }
+/* Native selects cannot wrap. In a narrow form, let the visible value wrap beneath the native control. */
+.model-picker { position: relative; container: picker / inline-size; }
+#model-value { display: none; }
+@container picker (max-width: 470px) {
+  #model { position: absolute; inset: 0; height: 100%; opacity: 0; }
+  #model-value { display: block; padding-right: 34px; overflow-wrap: anywhere; pointer-events: none; }
+  #model-value::after { content: ""; position: absolute; right: 15px; top: calc(50% - 6px); width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  #model:focus-visible + #model-value { outline: 3px solid #4da3ff; outline-offset: 3px; }
+}
 .asks-key > span { position: relative; }
 .help { width: 20px; height: 20px; margin-left: 4px; padding: 0; border: 1.5px solid currentColor; border-radius: 50%; background: none; font-size: 12.5px; font-weight: 800; line-height: 1; cursor: pointer; vertical-align: 1px; }
 .tip { display: none; position: absolute; left: 0; right: 0; bottom: calc(100% + 8px); z-index: 2; padding: 13px 15px; background: var(--paper); color: var(--ink); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45); font-size: 15px; font-weight: 600; line-height: 1.45; }
@@ -197,6 +207,7 @@ body.is-over .drop { transform: scale(1.12); border-style: solid; }
 @keyframes flow { to { stroke-dashoffset: -11; } }
 .node { position: absolute; display: grid; justify-items: center; gap: 7px; width: calc(124px * var(--k, 1)); margin-left: calc(-62px * var(--k, 1)); padding: 0; border: 0; background: none; text-align: center; opacity: 0; transform: translateY(14px) scale(0.8); transition: opacity 0.4s, transform 0.5s cubic-bezier(0.3, 1.4, 0.5, 1); }
 .is-dealt .node { opacity: 1; transform: none; }
+.board .node { scroll-margin: 6px; }
 .is-dealt .node:hover { transform: translateY(-3px); }
 .tiles { --tile: calc(14px * var(--k, 1)); --gap: calc(3px * var(--k, 1)); display: grid; grid-template-columns: repeat(5, var(--tile)); justify-content: center; gap: var(--gap); }
 .tiles i { width: var(--tile); height: var(--tile); border: 1.5px solid currentColor; opacity: 0.3; transition: background-color 0.4s, opacity 0.4s, border-color 0.4s, transform 0.4s; }
@@ -275,6 +286,15 @@ body:not([data-stage=done]) .cast { display: none; }
   .cast { padding: 6px 20px; } .cast-title { width: auto; white-space: nowrap; } .cast-of { max-width: 230px; padding: 3px 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .person { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 8px; width: 250px; padding: 4px 10px; } .person span { display: block; white-space: nowrap; text-overflow: ellipsis; }
 }
+/* In a low window the panel of the result and the two lines above the graph take less room, so that the whole graph is in view */
+@media (max-height: 780px) and (min-width: 1081px) {
+  .board-head { padding-top: 8px; padding-bottom: 8px; } .how { padding-top: 6px; padding-bottom: 6px; }
+  #dock-done { gap: 16px 30px; } #dock-done .dock-main { gap: 5px; max-width: 900px; } #dock-done:has(#models-done:not([hidden])) { padding-top: 8px; padding-bottom: 8px; }
+  #dock-done h3 { font-size: 19px; } #dock-done .dock-main p { font-size: 14px; line-height: 1.4; } #dock-done .dock-main .small { font-size: 12.5px; }
+  .score { font-size: 84px; } .score span { font-size: 34px; }
+  .dock .models-two { gap: 6px; } .dock .models .chip span { padding: 2px 9px; font-size: 13px; }
+  .dock-acts .go { padding: 9px 20px; font-size: 16px; } .dock-acts .line-btn { padding-top: 7px; padding-bottom: 7px; font-size: 15px; }
+}
 /* One activity side by side */
 dialog { width: min(1320px, 96vw); max-width: none; height: min(94vh, 1200px); max-height: none; padding: 0; border: 0; background: linear-gradient(90deg, var(--paper) 50%, var(--ink) 50%); color: var(--ink); overflow: auto; }
 dialog::backdrop { background: rgb(22 24 29 / 0.72); }
@@ -287,7 +307,7 @@ dialog::backdrop { background: rgb(22 24 29 / 0.72); }
 .halves-head h3 { padding: 22px 34px 10px; font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 34px; line-height: 1; text-transform: uppercase; }
 .halves-head h3 + h3, .half-ai { color: var(--paper); text-align: left; }
 /* The categories of the codebook for what AI wrote: a fold on AI's side, one row for every dimension */
-.codes { display: grid; gap: 2px; }
+.codes { display: grid; gap: 2px; container: codes / inline-size; }
 .code-row summary { display: grid; grid-template-columns: 190px minmax(0, 1fr); align-items: center; gap: 14px; padding: 4px 0; cursor: pointer; list-style: none; }
 .code-row summary::-webkit-details-marker { display: none; }
 .cat { font-size: 15.5px; font-weight: 700; line-height: 1.3; }
@@ -364,5 +384,7 @@ body:not([data-stage="ask"]) .foot { display: none; }
   .halves-head h3 { padding: 16px 14px 6px; font-size: 24px; } .models div { gap: 6px; } .models .chip span { padding: 5px 10px; font-size: 13.5px; } .dock .models .chip span, dialog .models .chip span { padding: 4px 9px; font-size: 13px; } .code-row summary { grid-template-columns: 118px minmax(0, 1fr); gap: 9px; } .cat { font-size: 13.5px; } .dim { padding: 6px 4px; font-size: 11.5px; overflow-wrap: anywhere; }
   .why { font-size: 13.5px; } .half { padding: 16px 13px 34px; } .prose { font-size: 14px; } .prose pre, .fold pre { font-size: 11px; }
 }
+/* where a row has no room for both, the category stands under its dimension */
+@container codes (max-width: 250px) { .code-row summary { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 7px 0; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; } }
 @media (max-width: 560px) { .dep, .dep-head { grid-template-columns: minmax(0, 1fr) 58px 58px; } .dep-head { font-size: 12px; } .deps ul { max-height: max(120px, calc(94vh - 640px)); } }

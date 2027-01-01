@@ -236,6 +236,11 @@ export function coded(ai) {
   return (id) => { const r = rows.get(id); return !r ? "empty" : r.not_applicable ? "none" : "coded"; };
 }
 
+const activityStatus = {
+  waiting: "Not started", working: "In progress", written: "Written", complete: "Completed",
+  failed: "Failed", skipped: "Skipped", unlabeled: "Not coded",
+};
+
 export class Board {
   constructor(place, data, open) {
     Object.assign(this, { place, data, open, nodes: [], marks: new Map(), labels: {} });      // labels: a short name for an activity, by id
@@ -261,6 +266,7 @@ export class Board {
   }
 
   draw(nodes) {
+    const focused = this.layers[0].querySelector(".node:focus-visible")?.dataset.id;
     this.nodes = nodes;
     const { place } = this, size = (heights, k) => geometry(nodes, this.data, place.clientWidth, place.clientHeight, heights, k);
     place.classList.toggle("can-link", Boolean(this.linking));
@@ -269,6 +275,12 @@ export class Board {
     document.body.classList.toggle("is-tall", size().tall);
     // the activities are drawn first, to see how high each one is, and then put in their places
     const drawn = this.layers.map(() => nodes.map((n) => this.block(n)));
+    // Only the light layer takes focus. Its outline also has to show through the dark part of the graph.
+    drawn[0].forEach((button, i) => {
+      const copy = drawn[1][i];
+      button.addEventListener("focus", () => copy.classList.toggle("is-focused", button.matches(":focus-visible")));
+      button.addEventListener("blur", () => copy.classList.remove("is-focused"));
+    });
     this.layers[0].replaceChildren(...drawn[0]);
     const measured = (k) => {
       place.style.setProperty("--k", k);
@@ -319,6 +331,7 @@ export class Board {
       layer.replaceChildren(svg("svg", { width, height, "aria-hidden": "true" }, ...edges, ...more), ...drawn[i]);
     }
     for (const [id, mark] of this.marks) this.mark(id, mark);
+    if (focused) drawn[0].find((b) => b.dataset.id === focused)?.focus();
     this.drawn?.();
   }
 
@@ -407,6 +420,10 @@ export class Board {
     this.marks.set(id, mark);
     const n = this.nodes.find((m) => m.id === id), t = this.typeOf.get(n.activity_type);
     const of = coded(mark.labels?.ai), kinds = this.data.dimensions[n.activity_type].map((d) => of(d.id));
+    // A completed activity may have no extra note about code or participants.
+    const status = mark.state === "complete" || !mark.text ? activityStatus[mark.state ?? "waiting"] : "";
+    const name = [`${t.name}${this.labels[id] ? ` (${this.labels[id]})` : ""}`, n.name, status, mark.text]
+      .filter(Boolean).map((s) => s.replace(/[.\s]+$/, "")).join(". ") + ".";
     for (const b of this.blocks(id)) {
       b.querySelectorAll(".tiles i").forEach((tile, i) => {
         if (tile.className !== kinds[i]) { tile.style.transitionDelay = `${i * 45}ms`; tile.className = kinds[i]; }
@@ -416,7 +433,7 @@ export class Board {
       b.classList.toggle("is-failed", mark.state === "failed" || mark.state === "skipped");
       b.classList.toggle("is-complete", mark.state === "complete");
       b.querySelector(".node-state").textContent = mark.text || "";
-      b.setAttribute("aria-label", [`${t.name}${this.labels[id] ? ` (${this.labels[id]})` : ""}`, n.name, mark.text || "Not started"].map((s) => s.replace(/[.\s]+$/, "")).join(". ") + ".");
+      b.setAttribute("aria-label", name);
     }
     for (const layer of this.layers) {
       for (const p of layer.querySelectorAll(`path[data-to="${id}"]:not(.hit)`)) p.classList.toggle("is-live", mark.state === "working");

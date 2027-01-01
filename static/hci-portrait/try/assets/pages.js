@@ -34,23 +34,34 @@ export async function picturedPages(url, count, across) {
   };
 }
 
-/** The largest page width with which all pages fit into the place. */
-function pageWidth(place, n, ratio) {
-  const { clientWidth: W, clientHeight: H } = place, gap = 10;
-  for (let w = 220; w > 34; w -= 2) {
-    const across = Math.floor((W + gap) / (w + gap));
-    if (across && Math.ceil(n / across) * (w * ratio + gap) - gap <= H) return w;
+/** Resize the existing sheets, without reloading the PDF or replaying the deal. */
+function fitPages(place, { width, height }) {
+  const n = place.childElementCount, ratio = Number(place.style.getPropertyValue("--ratio"));
+  if (!n || !width || !height) return;
+  for (let w = 220; w >= 2; w -= 2) {
+    const gap = Math.min(10, Math.floor(w / 3));
+    const across = Math.floor((width + gap) / (w + gap));
+    if (!across || Math.ceil(n / across) * (w * ratio + gap) - gap > height) continue;
+    place.style.setProperty("--page", `${w}px`);
+    place.style.gap = `${gap}px`;
+    return w;
   }
-  return 34;
 }
+const drawings = new WeakMap();      // place -> how its pages are drawn, and the page width that they were drawn for
+const watchPages = new ResizeObserver((entries) => {
+  for (const { target, contentRect } of entries) {
+    const w = fitPages(target, contentRect), drawing = drawings.get(target);
+    if (!drawing) continue;
+    clearTimeout(drawing.soon);      // pages that have grown are drawn again once the window keeps its size, or they would be blurred
+    if (w > 1.2 * drawing.width) drawing.soon = setTimeout(() => drawing.draw(w), 250);
+  }
+});
 
 /** Deals the pages onto the table, one after the other, and then draws what is on them. */
 export async function dealPages(doc, place, text) {
   const n = Math.min(60, doc ? doc.numPages : Math.max(1, Math.ceil(text.length / 4500)));
   let ratio = 11 / 8.5;
   if (doc) { const v = (await doc.getPage(1)).getViewport({ scale: 1 }); ratio = v.height / v.width; }
-  const w = pageWidth(place, n, ratio);
-  place.style.setProperty("--page", `${w}px`);
   place.style.setProperty("--ratio", ratio);
   const sheets = Array.from({ length: n }, (_, i) => {
     const s = document.createElement("div");
@@ -59,20 +70,32 @@ export async function dealPages(doc, place, text) {
     s.style.setProperty("--turn", `${((i * 37) % 23) - 11}deg`);
     return s;
   });
+  clearTimeout(drawings.get(place)?.soon);
+  drawings.delete(place);
   place.replaceChildren(...sheets);
+  const w = fitPages(place, place.getBoundingClientRect()) || 34;
+  watchPages.observe(place);
   if (!doc) {
     sheets.forEach((s, i) => { s.classList.add("is-text"); s.textContent = text.slice(i * 4500, i * 4500 + 1500); });
     return;
   }
-  for (let i = 0; i < n; i++) {
-    if (!place.isConnected || sheets[i].parentNode !== place) return;
-    try {
-      const page = await doc.getPage(i + 1), scale = (w * Math.min(2, devicePixelRatio || 1)) / page.getViewport({ scale: 1 }).width;
-      const viewport = page.getViewport({ scale }), canvas = document.createElement("canvas");
-      canvas.width = Math.round(viewport.width);
-      canvas.height = Math.round(viewport.height);
-      await page.render({ canvas, viewport }).promise;
-      sheets[i].append(canvas);
-    } catch { /* the sheet stays white */ }
+  const drawing = { width: w, draw };
+  drawings.set(place, drawing);
+  await draw(w);
+  async function draw(w) {
+    const again = drawing.width !== w;
+    drawing.width = w;
+    for (let i = 0; i < n; i++) {
+      if (!place.isConnected || sheets[i].parentNode !== place || drawing.width !== w) return;
+      try {
+        const page = await doc.getPage(i + 1), scale = (w * Math.min(2, devicePixelRatio || 1)) / page.getViewport({ scale: 1 }).width;
+        const viewport = page.getViewport({ scale }), canvas = document.createElement("canvas");
+        canvas.width = Math.round(viewport.width);
+        canvas.height = Math.round(viewport.height);
+        await page.render({ canvas, viewport }).promise;
+        if (again) canvas.style.animation = "none";
+        sheets[i].replaceChildren(canvas);
+      } catch { /* the sheet stays white, or as it was */ }
+    }
   }
 }

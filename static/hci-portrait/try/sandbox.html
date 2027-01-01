@@ -93,7 +93,7 @@ addEventListener("message", ({ source, data }) => {
     const worker = kept || spare || start();
     if (!kept) spare = null;
     busy.set(id, worker);
-    const tell = (message) => parent.postMessage({ id, ...message }, "*");
+    const tell = (message) => parent.postMessage({ ...message, id }, "*");      // the number comes last, so that no program can speak for another one
     const leave = (stays) => {
       busy.delete(id);
       if (!stays) return worker.terminate();
@@ -102,6 +102,7 @@ addEventListener("message", ({ source, data }) => {
     };
     worker.onerror = (e) => { leave(false); tell({ broken: e.message || "the program could not be started" }); };
     worker.onmessage = ({ data: message }) => {
+      if (!message?.started && !message?.result && !message?.broken) return;      // not from program(): AI-written code can send messages too
       if (message.result || message.broken) leave(keep && message.result);
       tell(message);
     };

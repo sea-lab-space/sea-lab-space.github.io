@@ -11,7 +11,23 @@ import * as store from "./store.js";
 
 const $ = (id) => document.getElementById(id);
 const all = (selector) => [...document.querySelectorAll(selector)];
-const data = await (await fetch(new URL("./data.json", import.meta.url))).json();
+// Keep a failed initial download from leaving a file picker that does nothing.
+async function loadData() {
+  for (;;) {
+    try {
+      const response = await fetch(new URL("./data.json", import.meta.url));
+      if (!response.ok) throw new Error("Page data unavailable");
+      return await response.json();
+    } catch {
+      const offer = document.querySelector(".side-human .offer"), original = [...offer.childNodes];
+      const retry = el("button", { type: "button", className: "go" }, "Try again");
+      offer.replaceChildren(el("p", { role: "alert", className: "trouble" }, "This page could not finish loading. Check your connection and try again."), retry);
+      await new Promise((go) => retry.addEventListener("click", go, { once: true }));
+      offer.replaceChildren(...original);
+    }
+  }
+}
+const data = await loadData();
 const typeOf = new Map(data.types.map((t) => [t.id, t]));
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches, byTouch = matchMedia("(hover: none)").matches;
 const pause = (ms) => new Promise((go) => setTimeout(go, ms));
@@ -34,7 +50,12 @@ let opening = false;     // "Show the activity graph" was pressed: the recording
 let opened = null;       // what the panel shows: the id of an activity, or "abstracts"
 let entered = Boolean(window.history.state?.inside);      // the browser's history holds a step of this page, so that Back leads to its first page
 
+let visit = 0;           // ignore a late answer after the visitor has left or chosen another paper
+let forwardView = null;  // in this tab only. Browser history never gets the paper, model answers or key.
+
 function stage(name, stay = false) {
+  if (name !== "done") $("spoken").textContent = "";
+  if (name !== "ask") forwardView = null;
   document.body.dataset.stage = name;
   $("ask").hidden = name !== "ask";
   $("key-stage").hidden = name !== "key" && name !== "read";
@@ -63,7 +84,15 @@ function darkCopy() {
   copy.inert = true;
   copy.querySelectorAll("h1").forEach((h) => h.replaceWith(el("div", { className: "question" }, ...h.cloneNode(true).childNodes)));
   ask.append(copy);
+  showFocus();
 }
+/** Only the light side takes the focus. Its frame also has to show on the dark copy, which lies over the right part. */
+function showFocus() {
+  const parts = (side) => [...(side?.querySelectorAll("a, button") || [])], at = parts(light).findIndex((b) => b.matches(":focus-visible"));
+  parts(ask.querySelector(".side-ai")).forEach((b, i) => b.classList.toggle("is-focused", i === at));      // there is no dark copy at the very beginning
+}
+light.addEventListener("focusin", showFocus);
+light.addEventListener("focusout", showFocus);
 let split = 50, aim = 50, held = null;
 function follow() {
   if (document.body.dataset.stage === "ask") {
@@ -90,26 +119,36 @@ addEventListener("dragleave", (e) => { e.preventDefault(); if (--dragged <= 0) d
 addEventListener("drop", (e) => { e.preventDefault(); dragEnd(); if (document.body.dataset.stage === "ask") open(e.dataTransfer.files[0]); });
 $("file").addEventListener("change", (e) => { open(e.target.files[0]); e.target.value = ""; });
 
-function complain(text) {
-  for (const p of all(".offer > p:first-of-type")) { p.textContent = text; p.classList.add("trouble"); }
+const invitation = light.querySelector(".offer > p").textContent;
+function notice(text = invitation, trouble = false) {
+  for (const p of all(".offer > p:first-of-type")) {
+    p.textContent = text;
+    p.classList.toggle("trouble", trouble);
+  }
 }
 
 async function open(file) {
   if (!file) return;
-  if (!/\.(pdf|txt|md|markdown)$/i.test(file.name) && !/^(application\/pdf$|text\/)/.test(file.type)) return complain(`${file.name} is not a PDF or a text file.`);
-  warmUp();
-  const lines = all(".offer > p:first-of-type"), before = lines.map((p) => p.textContent);
-  for (const p of lines) { p.textContent = `Opening ${file.name} …`; p.classList.remove("trouble"); }
-  const back = () => lines.forEach((p, i) => { p.textContent = before[i]; });      // for when the visitor comes back to this page
+  const turn = ++visit;
+  if (!/\.(pdf|txt|md|markdown)$/i.test(file.name) && !/^(application\/pdf$|text\/)/.test(file.type)) return notice(`${file.name} is not a PDF or a text file.`, true);
+  notice(`Opening ${file.name} …`);
   try {
     const { text, doc } = await readPaper(file);
-    if (text.replace(/\s/g, "").length < 2000) return complain(`${file.name} has too little text to work with. A scanned PDF has no text.`);
+    if (visit !== turn) return;
+    if (text.replace(/\s/g, "").length < 2000) return notice(`${file.name} has too little text to work with.${doc ? " A scanned PDF has no text." : ""}`, true);
     paper = { name: file.name, text, doc };
   } catch (e) {
-    return complain(`${file.name} could not be read. ${e.message || ""}`);
+    if (visit === turn) notice(`${file.name} could not be read. ${e.message || ""}`, true);
+    return;
   }
-  back();
+  warmUp();      // not before the paper is read: Python is a large download, and the part that reads a PDF would have to wait for it
+  showPaper();
+}
+
+function showPaper() {
+  notice();
   showPages();
+  $("key").value = "";
   fillKeyForm();
   stage("key");
   dealPages(paper.doc, $("pages"), paper.text);
@@ -117,7 +156,8 @@ async function open(file) {
 }
 
 function showPages() {
-  $("file-name").textContent = paper.name + (paper.doc ? `, ${paper.doc.numPages} pages` : "");
+  $("file-name").textContent = paper.name + (paper.doc ? `, ${many(paper.doc.numPages, "page")}` : "");
+  $("file-name").title = $("file-name").textContent;
 }
 
 /* ---- what it costs. Tokens of input and output that one activity took in the study, in the 4,220 outputs that Gemini 3.1
@@ -164,16 +204,20 @@ $("providers").append(...Object.entries(PROVIDERS).map(([id, p], i) => el("label
 const provider = () => document.querySelector("input[name=provider]:checked").value;
 
 function fillKeyForm() {
-  const p = PROVIDERS[provider()];
+  const p = PROVIDERS[provider()], previous = $("model").value;
   $("model").replaceChildren(...Object.keys(p.models).map((m) => {
     const name = m.split("/").pop();
     return el("option", { value: m }, `${name}, ${atLeast(range(provider(), m, whole(TYPICAL), true))}${IN_PAPER.has(name) ? ", used in our study" : ""}`);
   }));
+  if (Object.hasOwn(p.models, previous)) $("model").value = previous;
   priceOfReading();
 }
 function priceOfReading() {
+  $("model-value").textContent = $("model").selectedOptions[0]?.textContent || "";
   const name = $("model").value.split("/").pop();
   $("model-note").hidden = IN_PAPER.has(name) || IN_EXAMPLE.has(name);      // only for a model that neither the study nor the example used
+  // Hidden references in aria-describedby are still spoken.
+  $("model").setAttribute("aria-describedby", $("model-note").hidden ? "cost-note" : "cost-note model-note");
   $("read-price").textContent = `Reading costs about ${money(dollars(provider(), $("model").value, paperTokens() + 1500, 8000))}. You see the estimated price of the rest before it starts.`;
 }
 $("providers").addEventListener("change", () => { $("key").value = ""; fillKeyForm(); });
@@ -196,10 +240,15 @@ async function keptNote() {
 
 $("key-form").addEventListener("submit", async (e) => {
   e.preventDefault();
+  const key = $("key").value.trim();
+  if (!key) { $("key").value = ""; return $("key").reportValidity(); }
+  const turn = ++visit;
+  const selected = { paper, provider: provider(), model: $("model").value, key };
   await store.clear();
+  if (turn !== visit) return;
   history = { prep: [], redo: [] };
-  run = new Run({ paper, provider: provider(), model: $("model").value, key: $("key").value.trim() });
-  remember();
+  run = new Run(selected);
+  // Save the paper once it has a graph to reopen, never just for a rejected key.
   read();
 });
 
@@ -248,8 +297,9 @@ async function read() {
   });
   run.on("pause", ({ message }) => { if (document.body.dataset.stage === "read" && run === reader) { readingTrouble(message); clearInterval(line); } });
   try {
-    graph = await run.read();
+    const result = await reader.read();
     if (run !== reader) return;
+    graph = result;
     clearInterval(line);
     $("reading-line").textContent = `${graph.nodes.length} research activities. Drawing how they build on each other …`;
     await pause(still || skipping ? 0 : 1800);
@@ -261,7 +311,7 @@ async function read() {
     if (e.name !== "AbortError" && run === reader) readingTrouble(e.message);
   } finally {
     clearInterval(line);
-    $("pages").classList.remove("is-read");
+    if (run === reader) $("pages").classList.remove("is-read");
   }
 }
 function readingTrouble(message) {
@@ -505,23 +555,47 @@ function start() {
 }
 $("start-form").addEventListener("submit", (e) => { e.preventDefault(); start(); });
 
-/** A recorded example, from wherever the visitor is, straight to its result. */
-async function skipToResult() {
-  if (!run?.example || skipping) return;
-  skipping = true;
-  document.body.classList.add("is-skipping");
-  await ready;      // the recording that was chosen with the introduction
-  if (!run?.example) return skipped();
+/** Wait for the selected recording. Back can stop the run during any of these waits. */
+async function playExample(skip) {
+  if (!run?.example || skipping || opening) return;
+  const turn = visit;
+  opening = true;
+  $("example-error").hidden = true;
+  if (skip) {
+    skipping = true;
+    document.body.classList.add("is-skipping");
+  }
   const at = document.body.dataset.stage;
-  if (at === "key") {
-    run.example.skip = true;      // also for the reply with the graph, if the model drew it
-    if (run.example.graph) { await run.begin(); graph = run.example.graph; } else graph = await run.read();
-    await run.skip();
-    showBoard();
-    start();
-  } else {
-    await run.skip();
-    if (at === "graph") start();
+  try {
+    await ready;
+    if (turn !== visit || !run?.example) return;
+    if (!$("example-error").hidden) return skipped();
+    const mine = run;
+    if (at === "key") {
+      if (!mine.example.graph && !skip) return read();
+      if (skip) mine.example.skip = true;
+      let result = mine.example.graph;
+      if (result) await mine.begin();
+      else result = await mine.read();
+      if (run !== mine) return;
+      graph = result;
+    }
+    if (skip) await mine.skip();
+    if (run !== mine) return;
+    if (at === "key") showBoard();
+    if (skip && (at === "key" || at === "graph")) start();
+  } catch (e) {
+    if (turn !== visit) return;
+    skipped();
+    if (at === "key") {
+      $("example-error").textContent = "The recording could not start. Check your connection and try again.";
+      $("example-error").hidden = false;
+    } else {
+      stage("run");
+      stopped({ kind: "broken", message: e.message });
+    }
+  } finally {
+    if (turn === visit) opening = false;
   }
 }
 function skipped() {
@@ -573,12 +647,12 @@ function work(resumed = false) {
   });
   run.on("pause", stopped);
   run.on("resume", () => { $("stopped").hidden = true; $("dock-run").classList.remove("is-stopped"); });
-  run.on("finished", finished);
+  const worker = run;
+  worker.on("finished", () => { if (run === worker) finished(); });
   run.on("dropped", () => remember({ graph }));      // "Try again" has dropped answers: what they cost is kept at once
   clearInterval(clock);
   if (!switching) clock = setInterval(tick, 250);
-  const worker = run;
-  run.reproduce(graph).catch((e) => {
+  worker.reproduce(graph).catch((e) => {
     if (e.name === "AbortError" || run !== worker) return;
     if (switching) notSwitched();
     stopped({ kind: "broken", message: e.message });
@@ -697,11 +771,15 @@ $("stopped").addEventListener("submit", (e) => {
 /* ---- one activity side by side */
 
 async function detail(id, step = 0) {
-  if (switching) return;
+  if (switching || !run) return;
+  const mine = run;
   const ids = [...board.at].sort(([, a], [, b]) => a.col - b.col || a.y - b.y).map(([k]) => k);
   const at = ids[(ids.indexOf(id) + step + ids.length) % ids.length], n = graph.nodes.find((m) => m.id === at), s = run.state.get(at);
   const prepared = await Promise.race([s.prepared.passed.then(() => true), pause(50)]);
-  const view = prepared ? await run.view(at) : null, earlier = otherRun();
+  if (mine !== run) return;
+  const view = prepared ? await mine.view(at) : null;
+  if (mine !== run) return;
+  const earlier = otherRun();
   $("detail").className = "";
   opened = at;
   showDetail($("detail"), {
@@ -732,8 +810,10 @@ function showCast(wrote, facts) {
   const studies = wrote.map((n, i) => ({ n, type: typeOf.get(n.activity_type), cast: facts[i].word === "participant" ? facts[i].cast : [] })).filter((s) => s.cast.length);
   const all = studies.flatMap((s) => s.cast.map((p, i) => ({ ...s, p, i })));
   const open = async (at) => {
-    if (switching) return;      // these cards are about to be replaced by those of another recording
-    const { n, type, p, i } = all[(at + all.length) % all.length], v = await run.view(n.id);
+    if (switching || !run) return;
+    const mine = run;
+    const { n, type, p, i } = all[(at + all.length) % all.length], v = await mine.view(n.id);
+    if (mine !== run || switching) return;
     showPerson($("person"), { type, record: v.records[i], line: p.line, profile: v.people.find((x) => x.id === v.records[i].name)?.profile || "", go: (by) => open(at + by) });
   };
   const abstract = run.abstract;
@@ -826,7 +906,8 @@ async function finished() {
   else if (several) recordings.forEach((r, i) => recording(i).catch(() => {}));      // so that the other recordings are at hand
 }
 
-const download = (blob, name) => {
+const download = async (name, making) => {
+  const blob = await making;
   const a = el("a", { href: URL.createObjectURL(blob), download: name });
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
@@ -835,19 +916,33 @@ const slug = () => (graph.title || paper.name).toLowerCase().replace(/[^a-z0-9]+
 
 /* ---- buttons */
 
+/** The visitor's own run is at work, so leaving it is asked about first. Reading that has stopped, for example because the key
+    was not accepted, has nothing to lose. */
+const atWork = () => Boolean(run) && !run.example && (document.body.dataset.stage === "run" || (document.body.dataset.stage === "read" && $("again-reading").hidden));
+
 const acts = {
   choose: () => $("file").click(),
   restart: () => {
-    const working = run && !run.example && ["read", "run"].includes(document.body.dataset.stage);
-    if (working && !confirm("Stop this run? What AI has done so far stays in this browser until you start another paper.")) return;
-    run?.stop();
+    if (atWork() && !confirm(`Stop this run?${document.body.dataset.stage === "run" ? " What AI has done so far stays in this browser until you start another paper." : ""}`)) return;
+    ++visit;
+    ++asked;
+    ready = Promise.resolve();
+    for (const dialog of all("dialog[open]")) dialog.close();
+    opened = null;
+    showHelp(false);
+    $("key").value = $("stopped-key").querySelector("input").value = "";
+    $("pages").classList.remove("is-read");
+    if (run) { run.stop(); run.key = ""; }
     run = null;
+    graph = null;
     clearInterval(clock);
     skipped();
     switching = opening = false;
     document.body.classList.remove("is-switching");
+    notice();
     offerLast();
     stage("ask");
+    return true;
   },
   "again-reading": () => {
     if (run.paused?.kind === "account") { run.stop(); return stage("key"); }
@@ -856,8 +951,8 @@ const acts = {
     read();
   },
   pause: () => run.pause("user"),
-  picture: async () => download(await savePicture({ board, data, title: graph.title || paper.name, line: poster, by: `${run.example?.label || run.model} (${CONDITION[run.condition]})` }), `${slug()}-you-and-ai.png`),
-  bundle: async () => download(new Blob([await run.bundle()], { type: "application/zip" }), `${slug()}-you-and-ai.zip`),
+  picture: () => download(`${slug()}-you-and-ai.png`, savePicture({ board, data, title: graph.title || paper.name, line: poster, by: `${run.example?.label || run.model} (${CONDITION[run.condition]})` })),
+  bundle: () => download(`${slug()}-you-and-ai.zip`, run.bundle().then((zip) => new Blob([zip], { type: "application/zip" }))),
   local: () => $("local").showModal(),
   "close-local": () => $("local").close(),
   "copy-local": async () => {
@@ -866,28 +961,21 @@ const acts = {
   },
   resume: openLast,
   example: openExample,
-  skip: skipToResult,
+  skip: () => playExample(true),
   add: () => edit(null),
   back: backToGraph,
   undo,
   redo,
-  watch: async () => {
-    if (opening || skipping || !run?.example) return;
-    opening = true;      // from here on the row of models takes no other choice (choose)
-    try {
-      await ready;      // the recording that was chosen with the introduction
-      const mine = run;
-      if (!mine?.example) return;
-      if (!mine.example.graph) return read();
-      await mine.begin();          // the graph of the example is given, not drawn by the model
-      if (run !== mine) return;      // the visitor has left meanwhile
-      graph = mine.example.graph;
-      showBoard();
-    } finally {
-      opening = false;
-    }
-  },
+  watch: () => playExample(false),
 };
+
+// Move the keyboard starting point without adding a fragment to the Back stack.
+document.querySelector("a.skip").addEventListener("click", (e) => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+  e.preventDefault();
+  $("main").focus({ preventScroll: true });
+  $("main").scrollIntoView({ block: "start" });
+});
 addEventListener("click", (e) => {
   const act = e.target.closest("[data-act]")?.dataset.act;
   if (act === "home") {      // the name of the site above the graph: back to its first page, without loading the page again
@@ -900,17 +988,35 @@ addEventListener("click", (e) => {
 /* The browser's Back does what the name of the site above the graph does: it leads to the first page, where the last run is
    offered again. A run that is working asks first, and a no keeps it. On the first page, Back leads away from the site. */
 addEventListener("popstate", (e) => {
-  if (e.state?.inside) { entered = true; return; }      // forward again, or back from a place within the page: its step is still there
-  if (!e.state?.first || !entered) return;      // not Back: a link within the page (Skip to content) comes here too
+  if (e.state?.inside) {
+    entered = true;
+    if (forwardView && document.body.dataset.stage === "ask") restoreView(forwardView);
+    return;
+  }
+  if (!e.state?.first || !entered) return;
   entered = false;
-  if (document.body.dataset.stage === "ask") return window.history.back();      // the visitor was on the first page already
-  acts.restart();
-  if (document.body.dataset.stage !== "ask") {      // the visitor stays with the run
+  const at = document.body.dataset.stage;
+  if (at === "ask") { ++visit; return window.history.back(); }
+  const view = { at, example: run?.example };
+  if (acts.restart()) {
+    forwardView = view;
+  } else {      // The visitor chose to stay with the run.
     window.history.pushState({ inside: true }, "");
     entered = true;
   }
 });
-addEventListener("beforeunload", (e) => { if (run && !run.example && ["read", "run"].includes(document.body.dataset.stage)) e.preventDefault(); });
+
+// Forward reopens an example locally. Never keep a key or repeat a paid request for navigation.
+function restoreView({ at, example }) {
+  ++visit;
+  if (!example) {
+    if (at === "key" || at === "read") return showPaper();
+    return openLast();
+  }
+  showExample(example);
+  if (at === "graph" || at === "done") playExample(at === "done");
+}
+addEventListener("beforeunload", (e) => { if (atWork()) e.preventDefault(); });
 
 /** From the result back to the graph of the same paper, to change the graph or what AI works with, and to run again. The answers
     so far are kept, so that the same questions to the model are answered without a new call. What did not finish is asked again. */
@@ -921,10 +1027,14 @@ async function backToGraph() {
   const again = open.flatMap((id) => ["node", "convert", "label"].map((step) => `${step}/${was.condition}/${id}|`));
   const kept = [...was.known].filter(([key]) => !again.some((p) => key.startsWith(p)));
   await Promise.all(again.map((p) => store.drop(p)));
+  if (run !== was) return;
   was.stop();
   run = new Run({ paper, provider: was.provider, model: was.model, key: was.key, condition: was.condition, limit: was.limit, graphSource: was.graphSource, kept, free: kept.map(([key]) => key) });
   // the drawing of the graph is replayed from what is kept, so that the folder of the run has it again
-  try { if (kept.some(([key]) => key.startsWith("graph|"))) await run.read(); else await run.begin(); } catch { await run.begin(); }
+  const mine = run;
+  try { if (kept.some(([key]) => key.startsWith("graph|"))) await mine.read(); else await mine.begin(); }
+  catch { if (run !== mine) return; await mine.begin(); }
+  if (run !== mine) return;
   const own = ownLimit ? $("limit").value : null;      // a cap that the visitor set stays
   showBoard();
   if (own) { $("limit").value = own; ownLimit = true; }
@@ -941,34 +1051,56 @@ async function offerLast() {
   darkCopy();
 }
 async function openLast() {
+  const turn = ++visit;
   const last = await store.saved();
-  if (!last?.graph) return;
+  if (!last?.graph || turn !== visit) return;
+  const kept = await store.answers();
+  if (turn !== visit) return;
   paper = { name: last.name, text: last.text, doc: null };
-  run = new Run({ ...last, paper, kept: await store.answers() });
+  run = new Run({ ...last, paper, kept });
+  const mine = run;
   history = last.history || { prep: [], redo: [] };
   graph = last.graph;
   if (last.started === false) {      // the visitor left at the graph: back to it, and the reading is not paid again
-    try { if ([...run.known.keys()].some((key) => key.startsWith("graph|"))) await run.read(); else await run.begin(); } catch { await run.begin(); }
-    return showBoard();
+    try { if ([...mine.known.keys()].some((key) => key.startsWith("graph|"))) await mine.read(); else await mine.begin(); }
+    catch { if (turn !== visit) return; await mine.begin(); }
+    if (turn === visit) showBoard();
+    return;
   }
-  await run.begin();
-  run.recount("graph|");      // the reading is not asked for again, and it is part of what this run cost
-  if (!last.finished) run.began -= (await store.time()) || 0;      // the clock goes on from where it stood
+  await mine.begin();
+  if (turn !== visit) return;
+  mine.recount("graph|");      // the reading is not asked for again, and it is part of what this run cost
+  if (!last.finished) mine.began -= (await store.time()) || 0;      // the clock goes on from where it stood
+  if (turn !== visit) return;
   showBoard();
   work(true);
 }
 async function openExample() {
-  warmUp();
-  // the pages of the example's paper come as one small picture (build/example_pages.py); without it, the pages show its text
-  const [example, doc] = await Promise.all([recording(chosen), picturedPages(new URL("./example/pages.webp", import.meta.url), ...EXAMPLE_PAGES).catch(() => null)]);
-  paper = { name: example.name, text: example.paper, doc };
+  const turn = ++visit;
+  notice("Opening the recording …");
+  // If the thumbnail sheet is unavailable, show the paper's text.
+  try {
+    const [example, doc] = await Promise.all([recording(chosen), picturedPages(new URL("./example/pages.webp", import.meta.url), ...EXAMPLE_PAGES).catch(() => null)]);
+    if (turn !== visit) return;
+    paper = { name: example.name, text: example.paper, doc };
+    warmUp();
+    showExample(example);
+  } catch {
+    if (turn === visit) notice("The recording could not be loaded. Check your connection and choose “Watch an example” to try again.", true);
+  }
+}
+
+function showExample(example) {
+  notice();
+  chosen = example.at;
+  $("example-error").hidden = true;
   introduce(example);
   run = runOf(example);
   history = { prep: [], redo: [] };
   showChoice();
   showPages();
   stage("key");
-  dealPages(doc, $("pages"), paper.text);
+  dealPages(paper.doc, $("pages"), paper.text);
 }
 
 /* ---- the recordings of the example. Each is a run of the same paper, with the same graph, passages, and briefs, by another
@@ -1037,13 +1169,19 @@ function choose(i) {
   // With the introduction: the recording that is going to be watched. Of several choices in a row only the last one is carried
   // out, and whatever comes of it, the row then shows the recording that is there.
   const turn = ++asked;
+  $("example-error").hidden = true;
   chosen = i;
   showChoice();
   const settle = () => { if (turn !== asked) return; if (run?.example) chosen = run.example.at; showChoice(); };
   ready = recording(i).then((example) => {
     if (turn === asked && run?.example && document.body.dataset.stage === "key") { run = runOf(example); introduce(example); }
     settle();
-  }, settle);
+  }, () => {
+    if (turn !== asked) return;
+    settle();
+    $("example-error").textContent = "The selected recording could not be loaded. Check your connection and select it again.";
+    $("example-error").hidden = false;
+  });
 }
 
 /** At the result of the example, to the result of another of its recordings: the same paper as another model redid it. The
@@ -1080,7 +1218,7 @@ async function switchTo(i) {
       chosen = was.example.at ?? before;
       return showChoice();
     }
-    if (run !== next) return;
+    if (!next || run !== next) return;
     notSwitched();
     stopped({ kind: "broken", message: e.message });
   }
