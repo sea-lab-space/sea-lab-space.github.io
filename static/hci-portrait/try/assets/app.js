@@ -282,9 +282,12 @@ async function read() {
   $("reading-trouble").hidden = $("again-reading").hidden = true;
   $("pages").classList.add("is-read");
   const began = Date.now(), seen = new Set(), reader = run;
+  let busy = null;      // what a provider says that refuses for now, until a call lasts longer than a refusal takes
+  run.on("busy", (message) => { busy = { message }; });
+  run.on("call", () => { const was = busy; if (was) setTimeout(() => { if (busy === was) busy = null; }, 1500); });
   const line = setInterval(() => {
     const s = Math.round((Date.now() - began) / 1000);
-    $("reading-line").textContent = seen.size ? `${seen.size} research activities so far, ${s} seconds.` : `It looks for the research activities and how they build on each other. ${s} seconds.`;
+    $("reading-line").textContent = busy ? `${busy.message} Trying again … ${s} seconds.` : seen.size ? `${seen.size} research activities so far, ${s} seconds.` : `It looks for the research activities and how they build on each other. ${s} seconds.`;
   }, 250);
   run.on("text", ({ purpose, text }) => {
     if (!purpose.startsWith("graph")) return;
@@ -996,8 +999,10 @@ addEventListener("popstate", (e) => {
   if (!e.state?.first || !entered) return;
   entered = false;
   const at = document.body.dataset.stage;
-  if (at === "ask") { ++visit; return window.history.back(); }
-  const view = { at, example: run?.example };
+  if (at === "ask" && !forwardView) { ++visit; return window.history.back(); }
+  // What was still on its way counts as there, so that the next Forward leads to it: the visitor's own run while the first page is
+  // still on the screen, and the graph or the result of a recording.
+  const view = at === "ask" ? forwardView : { at: skipping ? "done" : opening && run.example?.graph ? "graph" : at, example: run?.example };
   if (acts.restart()) {
     forwardView = view;
   } else {      // The visitor chose to stay with the run.
@@ -1156,6 +1161,9 @@ function models(name) {
 }
 const showChoice = () => {
   for (const input of all(".models input")) input.checked = Number(input.value) === (input.closest(".models-of") ? chosen >> 1 : input.closest(".models-under") ? chosen % 2 : chosen);
+  // an arrow key has moved the focus to a choice that is not carried out, for example during a change: the focus goes back, too
+  const at = document.activeElement;
+  if (at?.matches(".models input:not(:checked)")) at.closest("fieldset").querySelector("input:checked")?.focus({ preventScroll: true });
 };
 if (recordings.length > 1) {
   $("example-lead").before(models("model-intro"));

@@ -282,12 +282,14 @@ body:not([data-stage=done]) .cast { display: none; }
 .turn { max-width: 88%; padding: 10px 14px; } .turn > b { display: block; margin-bottom: 4px; font-size: 12.5px; font-weight: 800; }
 .turn-asks { justify-self: start; background: var(--ink); color: var(--paper); } .turn-answers { justify-self: end; border: 1.5px solid var(--ink); background: #fff; }
 /* in a low window the cards take one line each, so that the row leaves the graph its room */
-@media (max-height: 820px) and (min-width: 1081px) {
+@media (max-height: 850px) and (min-width: 1081px) {
   .cast { padding: 6px 20px; } .cast-title { width: auto; white-space: nowrap; } .cast-of { max-width: 230px; padding: 3px 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .person { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 8px; width: 250px; padding: 4px 10px; } .person span { display: block; white-space: nowrap; text-overflow: ellipsis; }
 }
-/* In a low window the panel of the result and the two lines above the graph take less room, so that the whole graph is in view */
-@media (max-height: 780px) and (min-width: 1081px) {
+/* Where the activities would not all be in view above it, the panel of the result takes less room, and so do the two lines above the graph.
+   The narrower the window, the more lines the panel has in its full size, so the higher the window has to be for that size. */
+@media (min-width: 1081px) and (max-height: 780px), (min-width: 1081px) and (max-width: 1499px) and (max-height: 800px),
+  (min-width: 1081px) and (max-width: 1339px) and (max-height: 875px), (min-width: 1081px) and (max-width: 1239px) and (max-height: 980px) {
   .board-head { padding-top: 8px; padding-bottom: 8px; } .how { padding-top: 6px; padding-bottom: 6px; }
   #dock-done { gap: 16px 30px; } #dock-done .dock-main { gap: 5px; max-width: 900px; } #dock-done:has(#models-done:not([hidden])) { padding-top: 8px; padding-bottom: 8px; }
   #dock-done h3 { font-size: 19px; } #dock-done .dock-main p { font-size: 14px; line-height: 1.4; } #dock-done .dock-main .small { font-size: 12.5px; }
@@ -381,10 +383,13 @@ body:not([data-stage="ask"]) .foot { display: none; }
   .board-head { padding: 12px 16px; gap: 12px; } .board-head .mark { display: none; } .board-head h2 { text-align: left; font-size: 15.5px; }
   .dock { padding: 20px 18px; gap: 18px; } #dock-run, #dock-done { grid-template-columns: minmax(0, 1fr); } .stopped { grid-column: 1 / -1; } .numbers { grid-template-columns: repeat(3, auto) 1fr; gap: 10px 20px; } .numbers b { font-size: 27px; } .numbers button { grid-column: auto; justify-self: end; align-self: center; } .numbers #run-skip { grid-column: 1 / -1; justify-self: stretch; } .live { height: 84px; } #now-what { margin-top: 2px; } .now h3:not(.loud) { font-size: 20px; } .label { margin-bottom: 2px; } .dock-acts { display: grid; grid-template-columns: 1fr; }
   .detail-head { grid-template-columns: minmax(0, 1fr) auto; padding: 14px 16px; } .detail-head h2 { font-size: 20px; } .detail-head > div { grid-column: 1 / -1; }
-  .halves-head h3 { padding: 16px 14px 6px; font-size: 24px; } .models div { gap: 6px; } .models .chip span { padding: 5px 10px; font-size: 13.5px; } .dock .models .chip span, dialog .models .chip span { padding: 4px 9px; font-size: 13px; } .code-row summary { grid-template-columns: 118px minmax(0, 1fr); gap: 9px; } .cat { font-size: 13.5px; } .dim { padding: 6px 4px; font-size: 11.5px; overflow-wrap: anywhere; }
+  .halves-head h3 { padding: 16px 14px 6px; font-size: 24px; } .models div { gap: 6px; } .models .chip span { padding: 5px 10px; font-size: 13.5px; } .dock .models .chip span, dialog .models .chip span { padding: 4px 9px; font-size: 13px; }
   .why { font-size: 13.5px; } .half { padding: 16px 13px 34px; } .prose { font-size: 14px; } .prose pre, .fold pre { font-size: 11px; }
 }
-/* where a row has no room for both, the category stands under its dimension */
+/* The rows of the codebook follow the width of AI's side. Where a row has no room for both, the category stands under its dimension. */
+@container codes (max-width: 340px) {
+  .code-row summary { grid-template-columns: 118px minmax(0, 1fr); gap: 9px; } .cat { font-size: 13.5px; } .dim { padding: 6px 4px; font-size: 11.5px; overflow-wrap: anywhere; }
+}
 @container codes (max-width: 250px) { .code-row summary { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 7px 0; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; } }
 @media (max-width: 560px) { .dep, .dep-head { grid-template-columns: minmax(0, 1fr) 58px 58px; } .dep-head { font-size: 12px; } .deps ul { max-height: max(120px, calc(94vh - 640px)); } }

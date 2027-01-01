@@ -182,17 +182,17 @@ async function maxTokens(provider, model, key, signal) {
 }
 
 // Kimi accepts a key at one of two addresses. Its list of models, which is asked for without the paper and costs nothing, tells at
-// which one. The paper then goes to that address only, and to neither if both refuse the key. The address is kept for this run
-// and its current key.
+// which one. The paper goes only to an address that has accepted the key, whatever else the other answers. The address is kept for
+// this run and its current key.
 const routes = new WeakMap();
 function forgetRoute(event) { routes.delete(event.target); }
 async function addressOf(provider, key, headers, signal) {
   const known = routes.get(signal);
   if (known?.key === key) return known;
-  let refused;
+  const answers = [];
   for (const url of [provider.url, provider.also]) {
     const answer = await fetch(url.replace(/chat\/completions$/, "models"), { headers, signal });
-    if (answer.status === 401) { refused = answer; continue; }
+    if (!answer.ok) { answers.push(answer); continue; }
     const route = { key, url };
     if (signal && !signal.aborted) {
       signal.addEventListener("abort", forgetRoute, { once: true });
@@ -200,7 +200,8 @@ async function addressOf(provider, key, headers, signal) {
     }
     return route;
   }
-  return { refused };
+  // an address that was busy or had a problem may still accept the key: the run asks again later, as after any such answer
+  return { refused: answers.find(({ status }) => status !== 401 && status !== 403) || answers.at(-1) };
 }
 async function send(provider, key, { url, headers, body }, signal) {
   const to = provider.also ? await addressOf(provider, key, headers, signal) : { url };
