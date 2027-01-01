@@ -86,12 +86,15 @@ async function once(request, signal) {
       });
       post({ id, keep, run });
     });
-    // If Python itself gives up (for example, for lack of memory), the program failed, and the model is told so.
-    const bad = m.timeout ? failed("TIMEOUT", true) : m.broken ? failed(String(m.broken).slice(0, 2000), false) : null;
+    // If Python itself gives up (for example, for lack of memory), the program failed, and the model is told so. So did a program
+    // that sent a message in place of its result.
+    const result = request.kind === "interaction" ? m.result?.result : m.result;
+    const bad = m.timeout ? failed("TIMEOUT", true) : m.broken ? failed(String(m.broken).slice(0, 2000), false)
+      : Number.isInteger(result?.returncode) ? null : failed("The program ended without a result.", false);
     if (request.kind === "interaction") {
-      return { result: bad ? { ...bad, ran: false, successful_run_calls: 0, interaction_receipt_valid: false } : m.result.result };
+      return { result: bad ? { ...bad, ran: false, successful_run_calls: 0, interaction_receipt_valid: false } : result };
     }
-    return bad || { returncode: Number(m.result.returncode), stdout: String(m.result.stdout), stderr: String(m.result.stderr), timed_out: false, files: m.result.files };
+    return bad || { returncode: result.returncode, stdout: String(result.stdout), stderr: String(result.stderr), timed_out: false, files: result.files || {} };
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener("abort", stop);

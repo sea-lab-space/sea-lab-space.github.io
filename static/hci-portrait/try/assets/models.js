@@ -81,22 +81,29 @@ async function* streamed(response) {
   }
 }
 
-async function problem(response, provider, model) {
+/** What a provider says about a failure, for the visitor, who needs the reason to act on it (an organization that is not
+    verified, a paper that is too long). Some providers quote the key, whole or with its middle starred out: every word that
+    holds a part of it is left out, so that nothing of the key reaches the screen or a saved run. */
+function said(provider, words, key) {
+  const ends = [key.slice(0, 6), key.slice(-4)].filter((end) => end.length > 3);
+  const clean = words.replace(/[^\s“”"'`<>(),;]+/g, (word) => (/[*•]{2}/.test(word) || ends.some((end) => word.includes(end)) ? "…" : word)).trim();
+  return clean ? ` ${provider.name} says “${clean.slice(0, 240)}”` : "";
+}
+async function problem(response, provider, model, key) {
   let detail = "", code = "";
   try {
     const body = JSON.parse(await response.text()), error = (Array.isArray(body) ? body[0] : body)?.error;
-    detail = error?.message || (typeof error === "string" ? error : "");
-    code = `${error?.code || ""} ${error?.type || ""}`;
+    detail = typeof error === "string" ? error : typeof error?.message === "string" ? error.message : "";
+    code = [error?.code, error?.type].filter((v) => typeof v === "string").join(" ");
   } catch { /* no readable body */ }
   const { status } = response;
-  const said = detail ? ` ${provider.name} says “${detail.slice(0, 240)}”` : "";
-  const wait = Number(response.headers.get("retry-after")) || undefined;
-  if (status === 401 || status === 403 || (status === 400 && /api.?key/i.test(detail))) return new ModelError("account", `${provider.name} did not accept this key.${said}`);
-  if (status === 402 || /insufficient|exceeded_current_quota|billing|balance/i.test(code + detail)) return new ModelError("account", `This ${provider.name} account has no balance or quota left.${said}`);
-  if (status === 404) return new ModelError("account", `${provider.name} has no model named ${model} for this key.${said}`);
-  if (status === 429 || status === 529 || status === 503) return new ModelError("busy", `${provider.name} is busy or limits how fast this key can ask.${said}`, wait);
-  if (status >= 500 || status === 408 || status === 409) return new ModelError("lost", `${provider.name} had a problem (${status}).${said}`);
-  return new ModelError("failed", `${provider.name} could not answer (${status}).${said}`);
+  const wait = Number(response.headers.get("retry-after")) || undefined, why = said(provider, detail, key);
+  if (status === 401 || status === 403 || (status === 400 && /api.?key/i.test(code + detail))) return new ModelError("account", `${provider.name} did not accept this key.${why}`);
+  if (status === 402 || /insufficient|exceeded_current_quota|billing|balance/i.test(code + detail)) return new ModelError("account", `This ${provider.name} account has no balance or quota left.${why}`);
+  if (status === 404) return new ModelError("account", `${provider.name} has no model named ${model} for this key.${why}`);
+  if (status === 429 || status === 529 || status === 503) return new ModelError("busy", `${provider.name} is busy or limits how fast this key can ask.${why}`, wait);
+  if (status >= 500 || status === 408 || status === 409) return new ModelError("lost", `${provider.name} had a problem (${status}).${why}`);
+  return new ModelError("failed", `${provider.name} could not answer (${status}).${why}`);
 }
 
 const FORMATS = {
@@ -163,29 +170,41 @@ const anthropicMax = new Map();
 async function maxTokens(provider, model, key, signal) {
   if (provider.format !== "anthropic") return undefined;
   if (!anthropicMax.has(model)) {
-    let value = LONG_REPLY;
     try {
       const r = await fetch(provider.url.replace(/messages$/, "models/") + encodeURIComponent(model), {
         headers: FORMATS.anthropic.request(provider, model, key, [{ role: "user", content: "" }]).headers, signal,
       });
-      if (r.ok) value = (await r.json()).max_tokens || LONG_REPLY;
+      const most = r.ok && (await r.json()).max_tokens;
+      if (most) anthropicMax.set(model, most);      // not after a key that was refused: the next key asks again
     } catch (e) { if (e.name === "AbortError") throw e; }
-    anthropicMax.set(model, value);
   }
-  return anthropicMax.get(model);
+  return anthropicMax.get(model) || LONG_REPLY;
 }
 
-/** Sends a request. If a provider has a second address, the one that accepts the key is used from then on. */
-const accepts = new Map();
+// Kimi accepts a key at one of two addresses. Its list of models, which is asked for without the paper and costs nothing, tells at
+// which one. The paper then goes to that address only, and to neither if both refuse the key. The address is kept for this run
+// and its current key.
+const routes = new WeakMap();
+function forgetRoute(event) { routes.delete(event.target); }
+async function addressOf(provider, key, headers, signal) {
+  const known = routes.get(signal);
+  if (known?.key === key) return known;
+  let refused;
+  for (const url of [provider.url, provider.also]) {
+    const answer = await fetch(url.replace(/chat\/completions$/, "models"), { headers, signal });
+    if (answer.status === 401) { refused = answer; continue; }
+    const route = { key, url };
+    if (signal && !signal.aborted) {
+      signal.addEventListener("abort", forgetRoute, { once: true });
+      routes.set(signal, route);
+    }
+    return route;
+  }
+  return { refused };
+}
 async function send(provider, key, { url, headers, body }, signal) {
-  const post = (to) => fetch(to, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body), signal });
-  if (!provider.also) return post(url);
-  if (accepts.has(key)) return post(accepts.get(key));
-  const first = await post(url);
-  if (first.status !== 401) { accepts.set(key, url); return first; }
-  const second = await post(provider.also);
-  if (second.status !== 401) accepts.set(key, provider.also);
-  return second;
+  const to = provider.also ? await addressOf(provider, key, headers, signal) : { url };
+  return to.refused || fetch(to.url, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body), signal });
 }
 
 /** One model call. onText gets the reply so far. Returns { text, model, finish, input, output, ms }. */
@@ -199,13 +218,16 @@ export async function callModel({ provider: id, model, key, messages, signal, on
     if (e.name === "AbortError") throw e;
     throw new ModelError("lost", `The browser could not reach ${provider.name}. Check the connection and any extension that blocks requests.`);
   }
-  if (!response.ok) throw await problem(response, provider, model);
+  if (!response.ok) throw await problem(response, provider, model, key);
   const out = { text: "", model, finish: "", input: 0, output: 0, refused: false };
   try {
     for await (const event of streamed(response)) {
-      if (event.error) {
-        const said = `${event.error.type || ""} ${event.error.message || ""}`;
-        throw new ModelError(/rate_limit|overloaded/.test(said) ? "busy" : "lost", `${provider.name} stopped with an error.${said.trim() ? ` It says “${said.trim().slice(0, 240)}”` : ""}`);
+      const error = event.error || event.choices?.[0]?.error;
+      if (error) {
+        const words = typeof error === "string" ? error : `${error.type || ""} ${error.message || ""}`, busy = /rate_limit|overloaded/i.test(words);
+        throw new ModelError(busy ? "busy" : "lost", (busy
+          ? `${provider.name} is busy or limits how fast this key can ask.`
+          : `${provider.name} stopped with an error.`) + said(provider, words, key));
       }
       const before = out.text.length;
       format.read(event, out);

@@ -27,7 +27,7 @@
   <a class="skip" href="#main">Skip to content</a>
   <noscript><p class="plain">This page needs JavaScript. It runs in your browser and has no server.</p></noscript>
 
-  <main id="main">
+  <main id="main" tabindex="-1">
     <!-- 1. The question. A script lays a dark copy over the right part. -->
     <section class="ask lens" id="ask" aria-label="Are you doomed by AI?">
       <div class="side side-human">
@@ -42,7 +42,7 @@
             <span class="with-mouse"><b>Drop your HCI paper here</b><small>or click to choose a PDF</small></span>
             <span class="by-touch"><b>Choose your HCI paper</b><small>a PDF on this device</small></span>
           </button>
-          <p>AI redoes each research activity in your paper.</p>
+          <p role="status">AI redoes each research activity in your paper.</p>
           <p class="cost">You need your own API key. A paper may cost about $10 to more than $100 with a powerful large language model.</p>
           <p class="cost">Everything runs in your browser. Your paper and your key go only to the model provider you choose.</p>
           <p class="more"><button type="button" class="text-btn" data-act="resume" hidden>Back to your last paper</button><button type="button" class="text-btn" data-act="example" hidden>Watch an example</button><button type="button" class="text-btn" data-act="local">Run it on your own computer</button></p>
@@ -62,7 +62,7 @@
           <h2 class="loud">Now we need an API key.</h2>
           <p class="lead">Everything runs in your browser. Your paper and your key go only to the model provider you choose.</p>
           <fieldset class="chips"><legend>Provider</legend><div id="providers"></div></fieldset>
-          <label class="field">Model, and what a whole paper usually costs <select id="model" aria-describedby="cost-note model-note"></select></label>
+          <label class="field">Model, and what a whole paper usually costs <span class="model-picker"><select id="model" aria-describedby="cost-note"></select><span id="model-value" aria-hidden="true"></span></span></label>
           <p class="hint" id="cost-note">The price is an estimate. AI decides how many participants to simulate, and a run with many participants costs more.</p>
           <p class="hint" id="model-note" hidden>We have not tested this model. A less powerful model may not finish every activity.</p>
           <div class="field asks-key">
@@ -78,6 +78,7 @@
         <div id="example-intro" hidden>
           <h2 class="loud">A recorded run.</h2>
           <p class="lead" id="example-lead"></p>
+          <p class="trouble" id="example-error" role="alert" hidden></p>
           <p class="row"><button type="button" class="go" data-act="watch" id="example-watch"></button><button type="button" class="line-btn" data-act="skip">Skip to the result</button></p>
         </div>
         <div id="reading" hidden>
