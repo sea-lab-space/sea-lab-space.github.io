@@ -122,7 +122,7 @@
             <label><input type="radio" name="condition" value="ai-alone" checked><span><b>Only its own work (AI-Alone)</b><small>It builds on what it did in earlier activities.</small></span></label>
             <label><input type="radio" name="condition" value="human-handoff"><span><b>Your earlier work (Human-Handoff)</b><small>It builds on what your paper did before.</small></span></label>
           </fieldset>
-          <div class="price"><p><b id="price"></b><small id="price-note"></small></p><label>Pause the run at $<input id="limit" type="number" min="0.01" step="any" inputmode="decimal"></label></div>
+          <div class="price"><p><b id="price"></b><small id="price-note"></small></p><label>Pause the run at $<input id="limit" type="number" min="0.01" step="any" inputmode="decimal"></label><label id="cap-label" title="Leave it empty and AI decides how many participants to simulate, as in our study.">To keep the cost down, at most <input id="cap" type="number" min="1" step="1" inputmode="numeric" placeholder="any"> participants per study</label></div>
           <button type="submit" class="go">Let AI redo my paper</button>
           <button type="button" class="line-btn" data-act="skip" id="start-skip" hidden>Skip to the result</button>
         </form>
@@ -150,7 +150,7 @@
         <div class="dock-main">
           <h3 id="done-title"></h3>
           <p><span id="done-did"></span> <span id="done-how"></span> <span id="done-open"></span></p>
-          <p class="small"><span id="done-cost" hidden></span> This is one run on one paper. All participants were simulated by AI, so do not use them as evidence.</p>
+          <p class="small"><span id="done-cost" hidden></span> This is one run on one paper. All participants were simulated by AI, so do not use them as evidence. <button type="button" class="text-btn" data-act="share" id="share-run">Share this run with us</button></p>
         </div>
         <div class="dock-acts">
           <button type="button" class="go" data-act="picture">Save the picture</button>
@@ -167,6 +167,17 @@
   <dialog id="detail" aria-labelledby="detail-name"></dialog>
   <dialog id="person" aria-labelledby="person-name"></dialog>
   <footer class="foot"><p>From <a href="https://sea-lab.space/hci-portrait/">Are We Doomed? Characterizing AI as an HCI Researcher</a> (CHI 2027). The code is released under the <a href="https://opensource.org/license/mit">MIT License</a>, and the codebook and prompts under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p></footer>
+  <dialog id="share" class="is-small" aria-labelledby="share-title" data-to="zj2445@cumc.columbia.edu">
+    <div class="small-card">
+      <h2 id="share-title">Share this run with us</h2>
+      <p>You can send us this run as an example for this website. Nothing is sent from this page. You save a file, and you send it to us by e-mail.</p>
+      <p>The file holds the text of your paper, the activity graph, and everything that AI wrote in this run, including the simulated participants. It holds no API key.</p>
+      <p>Please share a run only if you are the first author or the corresponding author of the paper and all authors agree. Send the e-mail from an address that the paper lists.</p>
+      <p>We can show only a paper whose text is public under a Creative Commons license, such as an open-access paper or a preprint. Please give the link in the e-mail.</p>
+      <p class="row"><button type="button" class="go" data-act="share-save">Save the file</button><a class="line-btn" id="share-mail" href="mailto:zj2445@cumc.columbia.edu">Write the e-mail</a><button type="button" class="line-btn" data-act="close-share">Close</button></p>
+      <p class="small" id="share-said" role="status"></p>
+    </div>
+  </dialog>
   <dialog id="local" class="is-small" aria-labelledby="local-title">
     <div class="small-card local">
       <h2 id="local-title">Run it on your own computer</h2>
