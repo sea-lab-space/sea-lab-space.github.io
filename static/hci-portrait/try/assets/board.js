@@ -257,11 +257,13 @@ export class Board {
     place.replaceChildren(this.sheet);
     // The board is drawn again when its place changes. The size with the borders is compared, which stays the same when a
     // scroll bar comes or goes. On a narrow screen the height of the place follows from the graph, so only the width counts.
-    const watch = new ResizeObserver(() => {
+    // Drawing changes the height of the place again (the strip under it): it waits for the next frame, because a browser
+    // reports an error when the place changes while its changes are being delivered.
+    const watch = new ResizeObserver(() => requestAnimationFrame(() => {
       if (!this.sheet.isConnected) { watch.disconnect(); return; }        // another board has taken this place
       if (!this.nodes.length || !place.offsetWidth) return;
       if (place.offsetWidth !== this.room?.[0] || (!this.tall && place.offsetHeight !== this.room?.[1])) this.draw(this.nodes);
-    });
+    }));
     watch.observe(place);
   }
 
