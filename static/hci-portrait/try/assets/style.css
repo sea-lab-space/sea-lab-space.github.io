@@ -97,6 +97,11 @@ body.is-over .drop { transform: scale(1.12); border-style: solid; }
 .dark-side .loud { font-size: clamp(44px, 5.4vw, 84px); }
 .dark-side form, #reading, #example-intro { display: grid; gap: 16px; max-width: 540px; }
 #example-intro .row { flex-wrap: wrap; }
+/* All introductions, the loading status and a failed choice occupy the same space.
+   The hidden sizing text follows changes in the available width and font. */
+#example-copy { display: grid; }
+#example-copy > p { grid-area: 1 / 1; align-self: start; }
+#example-copy .lead-size, #example-copy:has(#example-error:not([hidden])) #example-lead { visibility: hidden; }
 .is-skipping .live, .is-skipping .numbers { visibility: hidden; }
 .lead { font-size: 18px; font-weight: 600; line-height: 1.45; }
 .chips legend, .field { font-size: 14px; font-weight: 800; }
@@ -259,6 +264,7 @@ body.is-over .drop { transform: scale(1.12); border-style: solid; }
 #dock-run.is-stopped :is(.now, .live, #run-pause) { display: none; }
 .stopped p { flex: 1 1 420px; color: var(--ink); font-size: 18px; font-weight: 700; } .stopped .go { background: var(--ink); color: var(--paper); }
 .stopped input { background: #fff; color: var(--ink); } #stopped-key input { width: 260px; }
+#stopped-on { order: 1; } #dock-run .stopped .line-btn:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 #dock-done { grid-template-columns: auto minmax(0, 1fr) auto; }
 .score { display: flex; align-items: baseline; font-family: Anton, Impact, sans-serif; font-size: 128px; line-height: 1; }
 .score b { color: var(--paper); font-weight: 400; } .score span { margin-left: 10px; color: #8b909b; font-size: 52px; }

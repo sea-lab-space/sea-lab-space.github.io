@@ -12,6 +12,7 @@ const RANK = { graph: 0, graph_fix: 0, extract: 1, brief: 1, conversion: 3, anno
 const CODE = new Set(["system_tool_implementation", "algorithm_model_development", "statistical_quantitative_analysis"]);
 const seconds = (s) => new Promise((go) => setTimeout(go, s * 1000));
 const nodeOf = (job) => job.split("/").pop();
+class Dropped extends Error {}      // a call that waited for a place and is not made, because its step has failed
 function gate() {
   const g = {};
   g.passed = new Promise((go) => { g.open = go; });
@@ -19,7 +20,7 @@ function gate() {
 }
 
 export class Run {
-  constructor({ paper, provider, model, key = "", condition = "ai-alone", limit = 5, example = null, kept = [], free = [], lost = null, graphSource = "model", given = null }) {
+  constructor({ paper, provider, model, key = "", condition = "ai-alone", limit = 5, example = null, kept = [], free = [], lost = null, passed = [], graphSource = "model", given = null }) {
     Object.assign(this, { paper, provider, model, key, condition, limit, example, graphSource });      // graphSource: model, edited, or given
     this.given = given || example?.given || null;      // passages and briefs that came with the paper, by activity
     this.graph = null;
@@ -43,6 +44,9 @@ export class Run {
     this.refusals = 0;                // "too many requests", one after the other
     this.fine = 0;
     this.listeners = {};
+    this.failures = [];               // activities that have failed and wait for the visitor's word
+    this.retried = new Set();         // the keys of calls that failed and were asked again once
+    this.passed = new Set(passed);    // the failed activities that the visitor went on without
   }
 
   on(name, listener) { (this.listeners[name] ||= []).push(listener); return this; }
@@ -59,10 +63,10 @@ export class Run {
   /* ---- who answers */
 
   /** Waits for a place among the open calls. Earlier steps of the pipeline go first. */
-  async place(rank) {
-    const ready = new Promise((go) => {
+  async place(rank, m = null) {
+    const ready = new Promise((go, drop) => {
       const at = this.line.findIndex((x) => x.rank > rank);
-      this.line.splice(at < 0 ? this.line.length : at, 0, { rank, go });
+      this.line.splice(at < 0 ? this.line.length : at, 0, { rank, go, drop, job: m?.job, key: m?.key });
     });
     this.next();
     await ready;
@@ -79,9 +83,9 @@ export class Run {
     }
     while (this.line.length && this.open < this.room) { this.open++; this.line.shift().go(); }
   }
-  pause(kind, message = "") {
+  pause(kind, message = "", more = {}) {
     if (this.paused) return;
-    this.paused = { kind, message };
+    this.paused = { kind, message, ...more };
     this.pausedAt = Date.now();
     this.tell("pause", this.paused);
   }
@@ -92,6 +96,7 @@ export class Run {
     this.quiet = 0;
     this.tell("resume");
     this.next();
+    this.tellFailure();
   }
   stop() {
     this.stopped.abort();
@@ -106,7 +111,7 @@ export class Run {
     let empty = 0;
     const kept = (a) => (empty ? { ...a, empties } : a);
     for (let lost = 0; ;) {
-      await this.place(RANK[m.purpose] ?? 2);
+      await this.place(RANK[m.purpose] ?? 2, m);
       this.tell("call", about);
       try {
         const reply = await (this.example ? this.replay(m, about) : callModel({
@@ -212,7 +217,12 @@ export class Run {
       const r = JSON.parse(await python("step", JSON.stringify({ id, step, with: given })));
       if (r.status !== "waiting") return r;
       part?.(r.result);
-      for (const m of r.missing) if (!this.asked.has(m.key)) this.asked.set(m.key, this.answer(m));
+      for (const m of r.missing) {
+        if (this.asked.has(m.key)) continue;
+        const a = this.answer(m);
+        a.catch(() => {});      // a call that is dropped (unqueue) has nobody waiting for it
+        this.asked.set(m.key, a);
+      }
       await Promise.race(r.missing.map((m) => this.asked.get(m.key)));
       await seconds(0.02);      // answers that arrive together are used together
     }
@@ -270,16 +280,97 @@ export class Run {
     this.tell("activity", { id, side, value, error });
   }
 
+  /** The calls of a step that still wait for a place are not made: the step has failed, and their answers would not be used. */
+  unqueue(job) {
+    for (const x of this.line.filter((y) => y.job === job)) {
+      this.line.splice(this.line.indexOf(x), 1);
+      this.asked.delete(x.key);
+      x.drop(new Dropped());
+    }
+  }
+  /** The answers of an activity that say a call failed (an empty reply, a refusal). */
+  broken(id) {
+    const job = `node/${this.condition}/${id}|`;
+    return [...this.known].filter(([key, a]) => key.startsWith(job) && (a.error || a.refused)).map(([key]) => key);
+  }
+  /** Whether "Try again" goes on from the call that failed: not when the same call has failed again, and not when the
+      activity failed for another reason, by a rule of the pipeline. Then it starts from its beginning. */
+  resumable(id) {
+    const keys = this.broken(id);
+    return keys.length > 0 && !keys.some((key) => this.retried.has(key));
+  }
+  /** The activities that are skipped when this one has no output: under AI-Alone, all that build on it. */
+  after(id) {
+    const out = new Set([id]);
+    if (this.condition === "ai-alone") for (let more = true; more;) {
+      more = false;
+      for (const n of this.graph.nodes) if (!out.has(n.id) && n.depends_on.some((d) => out.has(d))) { out.add(n.id); more = true; }
+    }
+    out.delete(id);
+    return [...out];
+  }
+  /** An activity has failed. The run waits (no new call is made) until the visitor says whether AI tries it again. */
+  decide(n, error) {
+    return new Promise((go) => { this.failures.push({ id: n.id, error, go }); this.tellFailure(); });
+  }
+  tellFailure() {
+    const f = this.failures[0];
+    if (!f || this.paused || this.stopped.signal.aborted) return;
+    this.pause("failed", f.error, { node: f.id, fresh: !this.resumable(f.id), skipped: this.after(f.id).length });
+  }
+  /** The visitor's word on the activity that the run waits for: try it again, or go on without it. */
+  settle(again) {
+    const f = this.failures.shift();
+    if (!f) return;
+    if (!again) this.passed.add(f.id);
+    this.resume();
+    f.go(again);
+  }
+  /** Before an activity is tried again. Where a call had failed, only that answer is dropped, and the activity goes on from
+      there with the answers that it has, which are paid for. Otherwise all its answers are dropped, and it starts anew. */
+  async forget(d) {
+    const drop = (key) => {
+      // this question is asked again, so its answer is paid for again and counts again; what the answer so far cost stays (lost)
+      const a = this.known.get(key);
+      if (a && this.counted.has(key)) { this.lost.calls++; for (const part of PARTS) this.lost[part] += (a[part] || 0) + (a.empties?.[part] || 0); }
+      for (const kept of [this.asked, this.known, this.counted, this.free]) kept.delete(key);
+    };
+    this.passed.delete(d);
+    if (this.resumable(d)) {
+      for (const key of this.broken(d)) {
+        this.retried.add(key);
+        drop(key);
+        await Promise.all([python("forget", key), store.drop(key)]);
+      }
+      return;
+    }
+    for (const step of ["node", "convert", "label"]) {
+      const job = `${step}/${this.condition}/${d}|`;
+      for (const key of [...this.asked.keys()]) if (key.startsWith(job)) drop(key);
+      await Promise.all([python("forget", job), store.drop(job)]);
+    }
+  }
+
   /** The AI carries out one activity, once the activities that it builds on are there. */
   async redo(n) {
     const s = this.state.get(n.id);
     const first = this.condition === "ai-alone" ? n.depends_on : n.hard_depends_on.filter((d) => CODE.has(this.byId.get(d).activity_type));
     await Promise.all([...n.depends_on.map((d) => this.state.get(d).prepared.passed), ...first.map((d) => this.state.get(d).ai.passed)]);
-    this.set(n.id, "ai", "working");
     const job = `node/${this.condition}/${n.id}`;
-    const r = await this.finish(job, "node", { condition: this.condition, node: n.id });
-    endStudy(job);
-    const value = r.status === "failed" ? "failed" : r.result.status;
+    let r, value;
+    for (;;) {
+      this.set(n.id, "ai", "working");
+      r = await this.finish(job, "node", { condition: this.condition, node: n.id });
+      endStudy(job);
+      value = r.status === "failed" ? "failed" : r.result.status;
+      // A failed activity of one's own run: the visitor decides, before the activities that build on it are skipped.
+      if (value !== "failed" || this.example || this.passed.has(n.id)) break;
+      this.unqueue(job);
+      this.set(n.id, "ai", "failed", r.error || r.result.error);
+      if (!await this.decide(n, r.error || r.result.error)) break;
+      await this.forget(n.id);
+      this.tell("dropped");
+    }
     if (value === "done") this.set(n.id, "ai", "written");
     else this.set(n.id, "ai", value, r.error || r.result.error);
     s.ai.open();
@@ -307,17 +398,7 @@ export class Run {
     }
     for (const d of later) {
       const s = this.state.get(d);
-      for (const step of ["node", "convert", "label"]) {
-        const job = `${step}/${this.condition}/${d}|`;
-        // these questions are asked again, so their answers are paid for again and count again; what the answers so far cost stays (lost)
-        for (const key of [...this.asked.keys()]) {
-          if (!key.startsWith(job)) continue;
-          const a = this.known.get(key);
-          if (a && this.counted.has(key)) { this.lost.calls++; for (const part of PARTS) this.lost[part] += (a[part] || 0) + (a.empties?.[part] || 0); }
-          for (const kept of [this.asked, this.known, this.counted, this.free]) kept.delete(key);
-        }
-        await Promise.all([python("forget", job), store.drop(job)]);
-      }
+      await this.forget(d);
       s.ai = gate();
       delete s.labels.ai;
       this.set(d, "ai", "waiting");

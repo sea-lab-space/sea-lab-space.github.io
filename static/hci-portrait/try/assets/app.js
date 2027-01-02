@@ -1,6 +1,6 @@
 /* Are you doomed by AI? What the visitor sees, from the question to the picture. */
 import { Board, el } from "./board.js";
-import { recordWord, showAbstracts, showDetail, showPerson } from "./detail.js";
+import { recordWord, say, showAbstracts, showDetail, showPerson } from "./detail.js";
 import { warmUp } from "./engine.js";
 import { canLink, inOrder, linked, marks, plan, unlinked, without } from "./graph.js";
 import { dollars, IN_EXAMPLE, IN_PAPER, PROVIDERS } from "./models.js";
@@ -44,6 +44,7 @@ const recordings = Array.isArray(data.example) ? data.example : data.example ? [
 const pairs = recordings.length > 3 && recordings.length % 2 === 0 && recordings.every((r, i) => r.under && r.under === recordings[i % 2].under && r.model === recordings[i - i % 2].model);
 let chosen = 0;          // the recording that is shown
 let switching = false;   // at the result, one recording is taking the place of another
+let wanted = null;       // the choice that came during such a change: it is carried out when the change is done (of several, the last)
 let ready = Promise.resolve();      // settled when the recording that was chosen with the introduction is loaded
 let asked = 0;           // the choices made with the introduction, counted: only the last one is carried out
 let opening = false;     // "Show the activity graph" was pressed: the recording that plays is settled
@@ -271,7 +272,7 @@ function otherRun() {
 const remember = (more = {}) => run.example || store.save({
   name: paper.name, text: paper.text, provider: run.provider, model: run.model, condition: run.condition, limit: run.limit,
   started: Boolean(run.graph),      // false while the visitor is still at the graph, before the work
-  graph: run.graph || more.graph ? graph : null, title: graph?.title || "", graphSource: run.graphSource, given: run.given, free: [...run.free], lost: run.lost, history, ...more,
+  graph: run.graph || more.graph ? graph : null, title: graph?.title || "", graphSource: run.graphSource, given: run.given, free: [...run.free], lost: run.lost, passed: [...run.passed], history, ...more,
 });
 
 /* ---- the model reads the paper, and its activities appear one by one */
@@ -716,7 +717,8 @@ function tick() {
     $("now-what").textContent = "";
     return;
   }
-  $("n-done").textContent = `${done.size}/${graph.nodes.length}`;
+  // the count is of the activities that AI has redone: one that failed or was skipped is settled, but not done
+  $("n-done").textContent = `${[...done].filter((id) => !["failed", "skipped"].includes(run.state.get(id).side.ai.value)).length}/${graph.nodes.length}`;
   $("n-time").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   $("n-cost").textContent = cost === null ? run.calls : `$${cost.toFixed(2)}`;
   $("n-cost-label").textContent = cost === null ? "calls" : run.example ? "in the recording" : "so far";
@@ -730,7 +732,7 @@ function tick() {
   if (!a) return;
   if (focus.node !== a.node && board.at.has(a.node)) { focus.node = a.node; board.look(a.node); }
   const n = graph.nodes.find((m) => m.id === a.node), who = /^P\d/.test(a.who) ? a.who : "";
-  $("now-label").textContent = STAGE[a.purpose] === 2 ? "AI reads your paper" : "AI at work";
+  $("now-label").textContent = STAGE[a.purpose] === 2 ? "Preparing the tasks" : "AI at work";
   $("now-name").textContent = n ? typeOf.get(n.activity_type).name : "";
   $("now-what").textContent = (WORDS[a.purpose]?.[1] || "") + (who ? `, now ${who}` : "") + ".";
   const text = readable(a.text);
@@ -749,21 +751,29 @@ function readable(text) {
   return texts.slice(-60).join("\n").replace(/\\n/g, "\n").replace(/\\(.)/g, "$1").slice(-3000);
 }
 
-function stopped({ kind, message }) {
+function stopped({ kind, message, node, fresh, skipped }) {
   if (document.body.dataset.stage !== "run") return;
   $("stopped").hidden = false;
   $("dock-run").classList.add("is-stopped");
   $("stopped").dataset.kind = kind;
-  $("stopped-why").textContent = { user: "Paused. Calls that are already running will still finish.", broken: `Something went wrong. ${message}` }[kind] || message;
+  // An activity has failed: the run waits for the visitor's word before the activities that build on it are skipped.
+  const failed = kind === "failed" && [
+    `AI could not finish ${typeOf.get(graph.nodes.find((n) => n.id === node).activity_type).name}. ${message.replace(/^[A-Za-z]*Error: /, "")}`,
+    fresh ? "“Try again” starts this activity from its beginning." : "“Try again” asks the model once more and goes on from there.",
+    skipped ? `Without it, ${skipped === 1 ? "1 activity that builds on it is" : `${skipped} activities that build on it are`} skipped.` : "",
+  ].filter(Boolean).join(" ");
+  $("stopped-why").textContent = failed || { user: "Paused. Calls that are already running will still finish.", broken: `Something went wrong. ${message}` }[kind] || message;
+  $("stopped-on").hidden = !failed;
   $("stopped-key").hidden = kind !== "account";
   $("stopped-limit").hidden = kind !== "limit";
   if (kind === "limit") $("stopped-limit").querySelector("input").value = Math.ceil(run.limit * 2);
-  $("stopped").querySelector(".go").textContent = kind === "broken" ? "Load the page again" : "Continue";
+  $("stopped").querySelector(".go").textContent = kind === "broken" ? "Load the page again" : failed ? "Try again" : "Continue";
 }
 $("stopped").addEventListener("submit", (e) => {
   e.preventDefault();
   const { kind } = $("stopped").dataset, key = $("stopped-key").querySelector("input");
   if (kind === "broken") return location.reload();
+  if (kind === "failed") return run.settle(true);
   const changes = {};
   if (kind === "account") { if (!key.value.trim()) return key.focus(); changes.key = key.value.trim(); key.value = ""; }
   if (kind === "limit") changes.limit = Number($("stopped-limit").querySelector("input").value) || run.limit * 2;
@@ -793,6 +803,8 @@ async function detail(id, step = 0) {
     codebook: `${data.codebook}#${n.activity_type}`, go: (by) => detail(at, by),
     again: () => {
       if (switching) return;
+      if (run.paused?.kind === "failed" && run.paused.node === at) return run.settle(true);
+      if (run.paused || run.failures.length) return;      // the run waits for a word on another activity first
       const worker = run;
       if (run.rested) { run.began += Date.now() - run.rested; run.rested = 0; }
       stage("run");
@@ -905,8 +917,12 @@ async function finished() {
   fitBar();
   board.coverAll();
   remember({ graph, finished: true });
-  if (changed) reopen();
-  else if (several) recordings.forEach((r, i) => recording(i).catch(() => {}));      // so that the other recordings are at hand
+  const to = changed ? wanted : null;
+  wanted = null;
+  if (to !== null && to !== chosen) return void switchTo(to);      // an open panel waits for that one
+  if (!changed) return;
+  say($("detail"), $("spoken").textContent);      // in an open panel, where the page behind it is not read out
+  reopen();
 }
 
 const download = async (name, making) => {
@@ -941,6 +957,7 @@ const acts = {
     clearInterval(clock);
     skipped();
     switching = opening = false;
+    wanted = null;
     clearRecordingError();
     document.body.classList.remove("is-switching");
     notice();
@@ -955,6 +972,7 @@ const acts = {
     read();
   },
   pause: () => run.pause("user"),
+  onward: () => { run.settle(false); remember({ graph }); },      // on without the activity that failed
   picture: () => download(`${slug()}-you-and-ai.png`, savePicture({ board, data, title: graph.title || paper.name, line: poster, by: `${run.example?.label || run.model} (${CONDITION[run.condition]})` })),
   bundle: () => download(`${slug()}-you-and-ai.zip`, run.bundle().then((zip) => new Blob([zip], { type: "application/zip" }))),
   local: () => $("local").showModal(),
@@ -1006,7 +1024,7 @@ addEventListener("popstate", (e) => {
   // The selection can already have changed while the last loaded recording is still on screen.
   const view = at === "ask" ? forwardView : {
     at: skipping ? "done" : opening && run?.example?.graph ? "graph" : at,
-    example: run?.example, selection: chosen,
+    example: run?.example, selection: wanted ?? chosen,
   };
   if (acts.restart()) {
     forwardView = view;
@@ -1026,7 +1044,7 @@ function restoreView({ at, example, selection }) {
   showExample(example);
   // Reuse the ordinary selection and its pending download. Playback waits for it via ready.
   if (selection !== example.at) choose(selection);
-  if (at === "graph" || at === "done") playExample(at === "done");
+  if (at === "graph" || at === "run" || at === "done") playExample(at === "done");      // a replay that was left: its graph
 }
 addEventListener("beforeunload", (e) => { if (atWork()) e.preventDefault(); });
 
@@ -1136,8 +1154,16 @@ function runOf(example) {
 }
 /** The words under "A recorded run." Those that the recording names in `link` lead to the website of the paper. */
 function introduce(example) {
-  $("example-lead").style.removeProperty("min-height");
   const text = example.intro || `AI read this paper and redid each of its research activities with ${example.label}. You can watch the recording (faster than the actual run). No key needed.`;
+  // The paired recordings share this introduction except for the model name. Size the
+  // grid from the names we already have, so a different line break never moves the buttons.
+  const copy = $("example-copy");
+  if (pairs && !copy.querySelector(".lead-size")) {
+    const models = new Set(recordings.map((r) => r.model));
+    for (const model of models) {
+      copy.append(el("p", { className: "lead lead-size", "aria-hidden": "true" }, text.replace(example.label, () => model)));
+    }
+  }
   const at = example.link ? text.indexOf(example.link) : -1;
   $("example-lead").replaceChildren(...(at < 0 ? [text]
     : [text.slice(0, at), el("a", { href: data.project, target: "_blank", rel: "noopener" }, example.link), text.slice(at + example.link.length)]));
@@ -1156,8 +1182,8 @@ function models(name) {
       el("div", {}, word && el("span", { className: "models-word", "aria-hidden": "true" }, word), ...labels.map((label, i) => el("label", { className: "chip" },
         el("input", { type: "radio", name: group, value: String(i), checked: i === at, onchange: () => choose(to(i)) }), el("span", {}, label)))));
     return el("div", { className: "models models-two" },
-      part("of", "The model whose recording is shown", name, recordings.filter((r, i) => i % 2 === 0).map((r) => r.model), chosen >> 1, (i) => 2 * i + chosen % 2),
-      part("under", "The condition of the recording that is shown", `${name}-under`, [recordings[0].under, recordings[1].under], chosen % 2, (i) => chosen - chosen % 2 + i, "Condition"));
+      part("of", "The model whose recording is shown", name, recordings.filter((r, i) => i % 2 === 0).map((r) => r.model), chosen >> 1, (i) => 2 * i + headed() % 2),
+      part("under", "The condition of the recording that is shown", `${name}-under`, [recordings[0].under, recordings[1].under], chosen % 2, (i) => headed() - headed() % 2 + i, "Condition"));
   }
   // more than three recordings: the row is too wide to stand beside "AI" in a panel, and its choices stand closer (style.css)
   const row = el("fieldset", { className: `chips models${recordings.length > 3 ? " models-many" : ""}` }, el("legend", { className: "visually-hidden" }, "The recording that is shown"),
@@ -1167,29 +1193,29 @@ function models(name) {
       el("span", {}, ...(r.under ? [r.model, el("i", { className: "visually-hidden" }, ", "), el("small", {}, r.under)] : [r.label]))))));
   return row;
 }
+const headed = () => wanted ?? chosen;      // the recording that the rows show: during a change, the last choice
 const showChoice = () => {
-  for (const input of all(".models input")) input.checked = Number(input.value) === (input.closest(".models-of") ? chosen >> 1 : input.closest(".models-under") ? chosen % 2 : chosen);
+  const to = headed();
+  for (const input of all(".models input")) input.checked = Number(input.value) === (input.closest(".models-of") ? to >> 1 : input.closest(".models-under") ? to % 2 : to);
   // an arrow key has moved the focus to a choice that is not carried out, for example during a change: the focus goes back, too
   const at = document.activeElement;
   if (at?.matches(".models input:not(:checked)")) at.closest("fieldset").querySelector("input:checked")?.focus({ preventScroll: true });
 };
 if (recordings.length > 1) {
-  $("example-lead").before(models("model-intro"));
+  $("example-copy").before(models("model-intro"));
   $("done-title").before(Object.assign(models("model-done"), { id: "models-done" }));
 }
 
 function choose(i) {
   const at = document.body.dataset.stage;
+  if (switching) wanted = i;      // arrow keys go through the row: every recording on the way would be loaded, so only the last choice is
   if (switching || skipping || opening || i === chosen || !run?.example || (at !== "key" && at !== "done")) return showChoice();
   if (at === "done") return switchTo(i);
   // With the introduction: the recording that is going to be watched. Of several choices in a row only the last one is carried
   // out, and whatever comes of it, the row then shows the recording that is there.
   const turn = ++asked;
   $("example-error").hidden = true;
-  // Do not leave the previous model's name under the new choice or move the play buttons.
-  const lead = $("example-lead");
-  lead.style.minHeight = lead.getBoundingClientRect().height + "px";
-  lead.textContent = `Loading ${recordings[i].label} …`;
+  $("example-lead").textContent = `Loading ${recordings[i].label} …`;
   chosen = i;
   showChoice();
   const settle = () => { if (turn !== asked) return; if (run?.example) chosen = run.example.at; showChoice(); };
@@ -1200,7 +1226,7 @@ function choose(i) {
     if (turn !== asked) return;
     settle();
     introduce(run.example);
-    $("example-error").textContent = "The selected recording could not be loaded. Check your connection and select it again.";
+    $("example-error").textContent = `Could not load ${recordings[i].label}. You can still watch ${recordings[chosen].label}, or check your connection and select the other recording again.`;
     $("example-error").hidden = false;
   });
 }
@@ -1224,6 +1250,9 @@ async function switchTo(i) {
   chosen = i;
   showChoice();
   document.body.classList.add("is-switching");
+  const said = $("spoken").textContent;
+  $("spoken").textContent = `Loading ${recordings[i].label} …`;
+  say($("detail"), $("spoken").textContent);
   try {
     const example = await recording(i);
     if (run !== was) return;      // the visitor has left the example meanwhile, here and below
@@ -1243,7 +1272,14 @@ async function switchTo(i) {
       switching = false;
       document.body.classList.remove("is-switching");
       chosen = was.example.at ?? before;
+      const on = document.activeElement?.matches(".models input") ? document.activeElement : null, to = wanted;
+      wanted = null;
       showChoice();
+      $("spoken").textContent = said;
+      say($("detail"), "");
+      if (to !== null && to !== chosen && to !== i) return void switchTo(to);      // the visitor has gone on to another one meanwhile
+      // The keyboard stays on the choice that failed, which is not checked: the next arrow key leads on from there, and not back into it.
+      on?.focus({ preventScroll: true });
       const row = document.querySelector("#detail[open] .models") || $("models-done");
       row.append(el("p", { className: "recording-error trouble", role: "alert" },
         `Could not load ${recordings[i].label}. Check your connection and select it again to retry.`));
@@ -1258,6 +1294,7 @@ async function switchTo(i) {
 /** The other recording could not be shown: the page says so where the work is shown, as it does for any other failure. */
 function notSwitched() {
   switching = false;
+  wanted = null;
   document.body.classList.remove("is-switching");
   if ($("detail").open) $("detail").close();
   stage("run");

@@ -77,8 +77,10 @@
         </form>
         <div id="example-intro" hidden>
           <h2 class="loud">A recorded run.</h2>
-          <p class="lead" id="example-lead"></p>
-          <p class="trouble" id="example-error" role="alert" hidden></p>
+          <div id="example-copy">
+            <p class="lead" id="example-lead" role="status" aria-live="polite" aria-atomic="true"></p>
+            <p class="trouble" id="example-error" role="alert" hidden></p>
+          </div>
           <p class="row"><button type="button" class="go" data-act="watch" id="example-watch"></button><button type="button" class="line-btn" data-act="skip">Skip to the result</button></p>
         </div>
         <div id="reading" hidden>
@@ -130,7 +132,7 @@
         <div class="now"><p class="label" id="now-label">AI at work</p><h3 id="now-name"></h3><p id="now-what"></p></div>
         <div class="live" id="live" aria-hidden="true"></div>
         <div class="numbers">
-          <p><b id="n-done"></b><span>activities</span></p><p><b id="n-time"></b><span>time</span></p><p><b id="n-cost"></b><span id="n-cost-label">so far</span></p>
+          <p><b id="n-done"></b><span>activities redone</span></p><p><b id="n-time"></b><span>time</span></p><p><b id="n-cost"></b><span id="n-cost-label">so far</span></p>
           <button type="button" class="line-btn" data-act="pause" id="run-pause">Pause</button>
           <button type="button" class="line-btn" data-act="skip" id="run-skip" hidden>Skip to the result</button>
         </div>
@@ -138,6 +140,7 @@
           <p id="stopped-why" role="alert"></p>
           <label id="stopped-key" hidden>API key <input type="password" autocomplete="off" spellcheck="false"></label>
           <label id="stopped-limit" hidden>New limit $<input type="number" min="0.01" step="any" inputmode="decimal"></label>
+          <button type="button" class="line-btn" data-act="onward" id="stopped-on" hidden>Go on without it</button>
           <button type="submit" class="go">Continue</button>
         </form>
       </div>

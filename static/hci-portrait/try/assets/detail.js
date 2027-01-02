@@ -119,9 +119,24 @@ export function markdown(text) {
 
 const byKeyboard = (click) => click.detail === 0;      // a click that came from a key and not from a pointer
 let pressed = "";      // the button of a panel's head that the keyboard has just pressed, by its name
-const step = (name, sign, go) => el("button", { type: "button", className: "line-btn", "aria-label": name, onclick: (e) => { pressed = byKeyboard(e) ? name : ""; go(); } }, sign);
+// While another recording comes, these buttons do nothing for the pointer (style.css, .is-switching), and so for a key.
+const step = (name, sign, go) => el("button", { type: "button", className: "line-btn", "aria-label": name, onclick: (e) => {
+  if (document.body.classList.contains("is-switching")) return;
+  pressed = byKeyboard(e) ? name : "";
+  go();
+} }, sign);
 
 const called = (button) => button.getAttribute("aria-label") || button.textContent;      // a button of a panel's head, by its name
+// The controls of a panel's body that are found again in its new content: by their side, their kind and their words, since
+// the two excerpts both say “Show all”. Numbers apart: "28 simulated participants" and "120 simulated participants" are one control.
+const KINDS = [".rest button", ".fold > summary"], worded = (control) => control.textContent.replace(/\d+/g, "#");
+const inside = (control) => (control.matches("summary") ? control.parentElement.parentElement : control).closest(".fold");      // the fold that it lies in
+
+// A panel's line for screen readers. It stays when the panel is filled anew, so that what changes in it is read out: the
+// page behind an open panel is not.
+const lines = new WeakMap();
+const line = (dialog) => lines.get(dialog) || lines.set(dialog, el("p", { className: "visually-hidden", role: "status" })).get(dialog);
+export function say(dialog, text) { if (dialog.open) line(dialog).textContent = text; }
 
 /** Fills a panel anew. The choice or the button of the head that the keyboard is on keeps the focus, so that it can be pressed (again). */
 function fill(dialog, parts) {
@@ -129,12 +144,23 @@ function fill(dialog, parts) {
   // Read the current focus immediately before replacing the controls.
   const group = dialog.querySelector(".models input:focus")?.name, at = dialog.querySelector("nav button:focus-visible");
   const button = pressed || (at ? called(at) : "");
-  dialog.replaceChildren(...parts.filter(Boolean));      // a part that is not there is left out: replaceChildren() would write null out as a word
+  // During a recording change the user can tab past the selectors, into the body of the panel.
+  const on = dialog.querySelector(":focus-visible"), body = on && !on.closest("nav, .models") ? on : null;
+  const kind = body && !inside(body) && KINDS.find((k) => body.matches(k));
+  const again = kind && { all: (body.closest(".half-human") ? ".half-human " : body.closest(".half-ai") ? ".half-ai " : "") + kind, words: worded(body) };
+  if (!dialog.open) line(dialog).textContent = "";
+  dialog.replaceChildren(...parts.filter(Boolean), line(dialog));      // a part that is not there is left out: replaceChildren() would write null out as a word
   if (!dialog.open) dialog.showModal();
   else if (group) dialog.querySelector(`.models input[name="${group}"]:checked`)?.focus({ preventScroll: true });
   else if (button) [...dialog.querySelectorAll("nav button")].find((b) => called(b) === button)?.focus({ preventScroll: true });
   pressed = "";
-  dialog.scrollTop = 0;
+  if (body && !button) {
+    // The new content may not have this control (a shorter text has no Show all). Keep the keyboard in the panel.
+    const target = (again && [...dialog.querySelectorAll(again.all)].find((x) => !inside(x) && worded(x) === again.words))
+      || dialog.querySelector(".models input:checked") || dialog.querySelector("nav button");
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "center", inline: "nearest" });
+  } else dialog.scrollTop = 0;
 }
 
 /* ---- what the codebook says about AI's output */
@@ -309,7 +335,8 @@ export function showPerson(dialog, { type, record, line, profile = "", go }) {
 export function showDetail(dialog, { paper, label, node, type, dims, view, labels, state, error, codebook, go, again, other = null, models = null }) {
   if (!labels.ai?.rows.length) other = null;      // the run under the other condition is shown next to a result, not in place of one
   const text = view?.section || view?.output || "";
-  const trouble = state === "failed" ? `AI could not finish this activity. ${error}` : state === "skipped" ? "AI skipped this activity because an earlier one that it builds on failed." : "";
+  const trouble = state === "failed" ? `AI could not finish this activity. ${error} “Try again” lets AI finish it and the activities that were skipped because of it. The other activities stay as they are.`
+    : state === "skipped" ? "AI skipped this activity because an earlier one that it builds on failed." : "";
   const closing = () => dialog.close();
   fill(dialog, [
     el("header", { className: `detail-head g-${type.group}` },
