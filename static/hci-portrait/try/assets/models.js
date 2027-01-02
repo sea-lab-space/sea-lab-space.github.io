@@ -151,7 +151,12 @@ const FORMATS = {
   google: {
     request: (p, model, key, messages) => ({
       url: p.url + encodeURIComponent(model) + ":streamGenerateContent?alt=sse", headers: { "x-goog-api-key": key },
-      body: { contents: messages.map((m) => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] })) },
+      // No tool is offered, and the model is told not to call one: asked to write a script that calls functions, a Gemini
+      // model may try a function call instead, and then stops without text (MALFORMED_FUNCTION_CALL).
+      body: {
+        contents: messages.map((m) => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] })),
+        toolConfig: { functionCallingConfig: { mode: "NONE" } },
+      },
     }),
     read(e, out) {
       const c = e.candidates?.[0];
