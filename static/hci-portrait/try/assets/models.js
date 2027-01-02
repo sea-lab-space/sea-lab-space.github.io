@@ -253,7 +253,10 @@ export async function callModel({ provider: id, model, key, messages, signal, on
   if (!out.output) out.output = guess(out.text.length);
   if (!out.text.trim()) {
     // A reply without text is paid for as well (a model can think and then write nothing), so the error says what it used.
-    const empty = new ModelError("empty", `${model} returned an empty reply.${out.finish ? ` The reason it gave for stopping: ${String(out.finish).slice(0, 40)}.` : ""}`);
+    // the reason that the model gave for stopping is named when it says more than that the reply was over
+    const reason = out.finish && !/^(stop|end_turn)$/i.test(out.finish) ? ` The reason it gave for stopping: ${String(out.finish).slice(0, 40)}.` : "";
+    const empty = new ModelError("empty", `${model} returned an empty reply.${reason}`);
+    empty.finish = String(out.finish || "");
     empty.used = { input: out.input, output: out.output, written: out.written || 0, reread: out.reread || 0 };
     throw empty;
   }

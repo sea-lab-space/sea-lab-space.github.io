@@ -204,6 +204,10 @@ $("providers").append(...Object.entries(PROVIDERS).map(([id, p], i) => el("label
   el("input", { type: "radio", name: "provider", value: id, checked: i === 0 }), el("span", {}, p.name))));
 const provider = () => document.querySelector("input[name=provider]:checked").value;
 
+// A model that neither the study nor the example used comes with a caution (page.html). Of such a model that we have run
+// ourselves, the note says what we saw.
+const CAUTION = $("model-note").textContent;
+const SEEN = { "gemini-4-neon": "In our test, this model sometimes returned empty replies and did not finish every activity." };
 function fillKeyForm() {
   const p = PROVIDERS[provider()], previous = $("model").value;
   $("model").replaceChildren(...Object.keys(p.models).map((m) => {
@@ -217,6 +221,7 @@ function priceOfReading() {
   $("model-value").textContent = $("model").selectedOptions[0]?.textContent || "";
   const name = $("model").value.split("/").pop();
   $("model-note").hidden = IN_PAPER.has(name) || IN_EXAMPLE.has(name);      // only for a model that neither the study nor the example used
+  $("model-note").textContent = SEEN[name] || CAUTION;
   // Hidden references in aria-describedby are still spoken.
   $("model").setAttribute("aria-describedby", $("model-note").hidden ? "cost-note" : "cost-note model-note");
   $("read-price").textContent = `Reading costs about ${money(dollars(provider(), $("model").value, paperTokens() + 1500, 8000))}. You see the estimated price of the rest before it starts.`;
@@ -1099,7 +1104,8 @@ async function openLast() {
   }
   await mine.begin();
   if (turn !== visit) return;
-  mine.recount("graph|");      // the reading is not asked for again, and it is part of what this run cost
+  await mine.recall();      // nothing is asked for again, and all of it is part of what this run cost
+  if (turn !== visit) return;
   if (!last.finished) mine.began -= (await store.time()) || 0;      // the clock goes on from where it stood
   if (turn !== visit) return;
   showBoard();
