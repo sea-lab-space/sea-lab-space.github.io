@@ -45,7 +45,6 @@ export class Run {
     this.fine = 0;
     this.listeners = {};
     this.failures = [];               // activities that have failed and wait for the visitor's word
-    this.retried = new Set();         // the keys of calls that failed and were asked again once
     this.passed = new Set(passed);    // the failed activities that the visitor went on without
   }
 
@@ -293,12 +292,9 @@ export class Run {
     const job = `node/${this.condition}/${id}|`;
     return [...this.known].filter(([key, a]) => key.startsWith(job) && (a.error || a.refused)).map(([key]) => key);
   }
-  /** Whether "Try again" goes on from the call that failed: not when the same call has failed again, and not when the
-      activity failed for another reason, by a rule of the pipeline. Then it starts from its beginning. */
-  resumable(id) {
-    const keys = this.broken(id);
-    return keys.length > 0 && !keys.some((key) => this.retried.has(key));
-  }
+  /** Whether "Try again" goes on from the call that failed, however often: a model that gives no text for a call often
+      does at a later try. Not when the activity failed by a rule of the pipeline: then it starts from its beginning. */
+  resumable(id) { return this.broken(id).length > 0; }
   /** The activities that are skipped when this one has no output: under AI-Alone, all that build on it. */
   after(id) {
     const out = new Set([id]);
@@ -338,7 +334,6 @@ export class Run {
     this.passed.delete(d);
     if (this.resumable(d)) {
       for (const key of this.broken(d)) {
-        this.retried.add(key);
         drop(key);
         await Promise.all([python("forget", key), store.drop(key)]);
       }
