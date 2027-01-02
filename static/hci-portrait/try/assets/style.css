@@ -113,7 +113,7 @@ body.is-over .drop { transform: scale(1.12); border-style: solid; }
 .chip input:focus-visible + span { outline: 3px solid #4da3ff; outline-offset: 2px; }
 /* The models whose recordings of the example can be shown: a row with the introduction, one with the result, and one beside
    "AI" in a panel. While one recording takes the place of another, what is about to change is pale. */
-.models div { margin-top: 0; }
+.models div { margin-top: 0; } .samples div { margin-top: 0; }      /* the papers of the example: their row has its word before it, like the conditions */
 .dock .models .chip span, dialog .models .chip span { padding: 5px 12px; font-size: 14px; } .dock .models .chip span { padding: 4px 11px; font-size: 13.5px; }
 /* on a wide screen the bar of the result has less room above and below with this row in it, so that the graph keeps its height */
 @media (min-width: 1081px) { #dock-done:has(#models-done:not([hidden])) { padding-top: 14px; padding-bottom: 14px; } }

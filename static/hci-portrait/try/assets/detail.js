@@ -138,8 +138,11 @@ const lines = new WeakMap();
 const line = (dialog) => lines.get(dialog) || lines.set(dialog, el("p", { className: "visually-hidden", role: "status" })).get(dialog);
 export function say(dialog, text) { if (dialog.open) line(dialog).textContent = text; }
 
-/** Fills a panel anew. The choice or the button of the head that the keyboard is on keeps the focus, so that it can be pressed (again). */
-function fill(dialog, parts) {
+/** Fills a panel anew. The choice or the button of the head that the keyboard is on keeps the focus, so that it can be pressed (again).
+    stay: the panel is drawn again after the visitor saved a task brief. It stays where it was, so that the line that says so
+    is next to the button that was pressed, and the keyboard stays on that button. */
+function fill(dialog, parts, stay = false) {
+  const top = dialog.scrollTop, editing = stay && Boolean(dialog.querySelector(".brief-editor")?.contains(document.activeElement));
   // A visitor may have tabbed to the other group, or to a button of the head, while the new recording loaded.
   // Read the current focus immediately before replacing the controls.
   const group = dialog.querySelector(".models input:focus")?.name, at = dialog.querySelector("nav button:focus-visible");
@@ -154,7 +157,11 @@ function fill(dialog, parts) {
   else if (group) dialog.querySelector(`.models input[name="${group}"]:checked`)?.focus({ preventScroll: true });
   else if (button) [...dialog.querySelectorAll("nav button")].find((b) => called(b) === button)?.focus({ preventScroll: true });
   pressed = "";
-  if (body && !button) {
+  if (stay && dialog.querySelector(".brief-editor")) {
+    if (editing) dialog.querySelector(".brief-editor button[type=submit]").focus({ preventScroll: true });
+    dialog.scrollTop = top;
+    dialog.querySelector(".brief-editor .said").scrollIntoView({ block: "nearest" });
+  } else if (body && !button) {
     // The new content may not have this control (a shorter text has no Show all). Keep the keyboard in the panel.
     const target = (again && [...dialog.querySelectorAll(again.all)].find((x) => !inside(x) && worded(x) === again.words))
       || dialog.querySelector(".models input:checked") || dialog.querySelector("nav button");
@@ -336,11 +343,13 @@ export function showPerson(dialog, { type, record, line, profile = "", go }) {
     change them. What the pipeline's check found in the brief stands above them. */
 function briefEditor({ brief, flags, said, save }) {
   const task = el("textarea", { rows: 9, name: "task" }, brief.task || ""), background = el("textarea", { rows: 7, name: "background" }, brief.background || "");
-  const status = el("p", { className: "small", role: "status" }, said || "");
+  // The line beside the button. A screen reader hears it from the line of the panel (say), which stays when the panel is drawn again.
+  const status = el("p", { className: "small said" }, said || "");
+  const tell = (words) => { status.textContent = words; say(status.closest("dialog"), words); };
   return el("form", { className: "editor brief-editor", onsubmit: async (e) => {
     e.preventDefault();
-    status.textContent = "Saving …";
-    try { await save(task.value.trim(), background.value.trim()); } catch (x) { status.textContent = `The brief could not be saved. ${x.message}`; }
+    tell("Saving …");
+    try { await save(task.value.trim(), background.value.trim()); } catch (x) { tell(`The brief could not be saved. ${x.message}`); }
   } },
     el("h4", {}, "The task brief that AI gets"),
     el("p", { className: "small" }, "A model drafted it from your paper. Change it where it gives away what your paper found."),
@@ -371,5 +380,5 @@ export function showDetail(dialog, { paper, label, node, type, dims, view, label
         trouble ? el("div", { className: "trouble" }, el("p", {}, trouble), state === "failed" ? el("button", { type: "button", className: "go", onclick: () => { closing(); again(); } }, "Try again") : null) : null,
         ...(view ? process(view) : []),
         labels.ai?.rows.length ? codes(dims, labels.ai, codebook, type.group, other) : null,
-        beginning(() => (text ? markdown(text) : trouble || review ? [] : [el("p", { className: "small" }, "AI has not written this yet.")]))))]);
+        beginning(() => (text ? markdown(text) : trouble || review ? [] : [el("p", { className: "small" }, "AI has not written this yet.")]))))], Boolean(review?.said));
 }

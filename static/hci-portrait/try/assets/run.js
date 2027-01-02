@@ -8,6 +8,9 @@ import * as store from "./store.js";
 
 const AT_ONCE = 8;
 const PARTS = ["input", "output", "written", "reread"];      // the token counts of a reply (models.js)
+// A text as the pipeline takes it, and the words of a task brief, by which a brief that the visitor has seen is known again.
+const plain = (text) => String(text ?? "").replace(/\r\n?/g, "\n").trim();
+const words = (brief) => JSON.stringify([plain(brief?.task), plain(brief?.background)]);
 const RANK = { graph: 0, graph_fix: 0, extract: 1, brief: 1, conversion: 3, annotation: 4 };   // all other calls: 2
 const CODE = new Set(["system_tool_implementation", "algorithm_model_development", "statistical_quantitative_analysis"]);
 const seconds = (s) => new Promise((go) => setTimeout(go, s * 1000));
@@ -20,7 +23,7 @@ function gate() {
 }
 
 export class Run {
-  constructor({ paper, provider, model, key = "", condition = "ai-alone", limit = 5, example = null, kept = [], free = [], lost = null, passed = [], cap = null, reviewed = null, graphSource = "model", given = null }) {
+  constructor({ paper, provider, model, key = "", condition = "ai-alone", limit = 5, example = null, kept = [], free = [], lost = null, passed = [], cap = null, reviewed = null, seen = null, graphSource = "model", given = null }) {
     Object.assign(this, { paper, provider, model, key, condition, limit, example, graphSource });      // graphSource: model, edited, or given
     this.given = given || example?.given || null;      // passages and briefs that came with the paper, by activity
     this.graph = null;
@@ -50,6 +53,9 @@ export class Run {
     // The visitor has seen the task briefs before AI gets them. A run that was kept before the page asked for this review has
     // answers of its activities already, and is not held up.
     this.reviewed = reviewed ?? [...this.known.keys()].some((key) => key.startsWith("node/"));
+    // The task briefs as they were when the visitor passed the review, by activity. A later pass of the same paper (after
+    // "Back to the graph") stops again only if a brief is not among them: that of a new activity, or a new draft.
+    this.seen = seen || null;
     this.reviewing = null;            // the gate that "Start the work" opens, while the run waits at the review
     this.briefs = {};                 // the task brief of every activity, as the pipeline has it: { task, background, ... }
     this.flags = {};                  // by activity: words that its brief shares with the paper's passages about it
@@ -129,7 +135,8 @@ export class Run {
         return kept(reply);
       } catch (e) {
         if (!(e instanceof ModelError)) throw e;
-        if (e.kind === "refused") return kept({ refused: e.message });
+        // what the provider says a declined request used stays with the answer, so that it is part of the cost (answer)
+        if (e.kind === "refused") return kept({ refused: e.message, ...Object.fromEntries(PARTS.filter((part) => e.used?.[part]).map((part) => [part, e.used[part]])) });
         if (e.kind === "failed") return kept({ error: e.message });
         if (e.kind === "empty") {
           for (const part of PARTS) { empties[part] += e.used?.[part] || 0; this[part] += e.used?.[part] || 0; }
@@ -275,25 +282,29 @@ export class Run {
     this.graph = graph;
     this.byId = new Map(graph.nodes.map((n) => [n.id, n]));
     if (!this.example && graph.nodes.some((n) => CODE.has(n.activity_type))) prepareSandbox().catch(() => {});
-    for (const n of graph.nodes) this.state.set(n.id, { prepared: gate(), ai: gate(), labels: {}, side: {} });
+    for (const n of graph.nodes) this.state.set(n.id, { prepared: gate(), ai: gate(), labels: {}, side: {}, limited: false });
     const ready = (result) => { for (const id of result?.ready || []) this.state.get(id).prepared.open(); };
     // A visitor's own paper: the run stops when every task is prepared, so that the visitor can read the task briefs, and
     // change them, before AI gets them. The released pipeline asks for this review (REVIEW.md of its preparation), and in
     // the paper people did it. Until then no activity starts. A recording was reviewed before it was made.
-    const hold = !this.example && !this.reviewed;
+    // A run that was reviewed stops again only for briefs that the visitor has not seen (seen, below).
+    const first = !this.example && !this.reviewed, later = !this.example && this.reviewed && Boolean(this.seen), hold = first || later;
     const work = Promise.all(graph.nodes.map(async (n) => {
       await this.state.get(n.id).prepared.passed;
       await this.redo(n);
     }));
     work.catch(() => {});      // it is awaited below; until then a failure in it is not a loose end
     let result = await this.prepare(hold ? null : ready);
-    if (hold) {
-      this.reviewing = gate();
-      this.pause("review", "", { flagged: Object.keys(this.flags).length });
-      await this.reviewing.passed;
+    const unseen = later ? Object.keys(this.briefs).filter((id) => this.seen[id] !== words(this.briefs[id])) : [];
+    if (first || unseen.length) {
+      const review = this.reviewing = gate();
+      this.pause("review", "", { flagged: Object.keys(this.flags).length, ...(later ? { unseen } : {}) });
+      await review.passed;      // proceed() has taken this.reviewing away
       result = this.prepared || result;
-      this.reviewing = null;
       this.reviewed = true;
+    }
+    if (!this.example && this.reviewed) {      // what the visitor has seen now, and what a run that was reviewed earlier works with
+      this.seen = Object.fromEntries(Object.entries(this.briefs).map(([id, brief]) => [id, words(brief)]));
       this.tell("dropped");      // kept with the run, so that it does not ask again when it is opened again
     }
     ready(result);
@@ -313,15 +324,28 @@ export class Run {
   /** At the review, the visitor has changed a task brief: the pipeline gets it in place of the model's draft, as it gets a
       brief that comes with a paper (given). No model is asked. */
   async rewrite(id, task, background) {
-    this.given = { ...(this.given || {}), briefs: { ...(this.given?.briefs || {}), [id]: { ...this.briefs[id], task, background } } };
+    const now = this.briefs[id];
+    [task, background] = [plain(task), plain(background)];
+    if (task === plain(now.task) && background === plain(now.background)) return;      // saved as it is: nothing changes
+    // The model's draft stays with a changed brief, so that a brief that is changed back to it counts as the draft again. A
+    // changed brief that was kept before this has no draft with it: it stays a changed brief.
+    const briefs = { ...(this.given?.briefs || {}) };
+    const draft = briefs[id] ? briefs[id].draft : { task: plain(now.task), background: plain(now.background) };
+    if (draft && task === draft.task && background === draft.background) delete briefs[id];
+    else briefs[id] = { ...now, task, background, ...(draft ? { draft } : {}) };
+    const given = { ...(this.given || {}), briefs };
+    if (!Object.keys(briefs).length) delete given.briefs;
+    this.given = Object.keys(given).length ? given : null;
     this.prepared = await this.prepare(null);
     this.tell("dropped");
   }
   /** "Start the work": the review is over. */
   proceed() {
-    if (!this.reviewing) return;
+    const review = this.reviewing;
+    if (!review) return;
+    this.reviewing = null;      // at once: from here the page shows the activities as waiting for their turn, not for the visitor
     this.resume();
-    this.reviewing.open();
+    review.open();
   }
 
   /** The abstract of the paper that AI's work would make, and the abstract of the paper itself (engine/web.py,
@@ -419,6 +443,7 @@ export class Run {
       r = await this.finish(job, "node", { condition: this.condition, node: n.id, ...(this.cap ? { cap: this.cap } : {}) });
       endStudy(job);
       value = r.status === "failed" ? "failed" : r.result.status;
+      s.limited = Boolean(r.result?.limited);      // the visitor's limit made this study smaller than AI designed it
       // A failed activity of one's own run: the visitor decides, before the activities that build on it are skipped.
       if (value !== "failed" || this.example || this.passed.has(n.id)) break;
       this.unqueue(job);
