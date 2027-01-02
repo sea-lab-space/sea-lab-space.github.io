@@ -36,12 +36,17 @@ let paper = null;      // { name, text, doc }
 let run = null, board = null, clock = null;
 let graph = null, shown = null;
 let skipping = false;    // a recorded example is being skipped to its result
-// The recordings of the example (data.json): the same paper, redone by one model each. One of them is shown.
-const recordings = Array.isArray(data.example) ? data.example : data.example ? [{ file: "example.json", label: "" }] : [];
+// The papers of the example (data.json). Each has its recordings: the same paper, redone by one model each. One paper is
+// shown, and one of its recordings. `folder` is where its files are under example/, `pages` what its picture of the pages holds.
+const papers = data.papers || (data.example ? [{ folder: "", short: "", pages: [24, 6], recordings: Array.isArray(data.example) ? data.example : [{ file: "example.json", label: "" }] }] : []);
+let sample = 0;          // the paper of the example whose recordings the page has
+let turning = null;      // the paper that was chosen with the introduction and is on its way: the row shows it
+let recordings = papers[0]?.recordings || [];
 // More than three recordings that come in pairs, each model under the same two conditions: the row has two parts, the models
 // and the two conditions, and a recording is chosen by one of each (models, below; style.css, models-two). Recording i is
 // that of model i >> 1 under condition i % 2.
-const pairs = recordings.length > 3 && recordings.length % 2 === 0 && recordings.every((r, i) => r.under && r.under === recordings[i % 2].under && r.model === recordings[i - i % 2].model);
+const paired = (list) => list.length > 3 && list.length % 2 === 0 && list.every((r, i) => r.under && r.under === list[i % 2].under && r.model === list[i - i % 2].model);
+let pairs = paired(recordings);
 let chosen = 0;          // the recording that is shown
 let switching = false;   // at the result, one recording is taking the place of another
 let wanted = null;       // the choice that came during such a change: it is carried out when the change is done (of several, the last)
@@ -277,7 +282,7 @@ function otherRun() {
 const remember = (more = {}) => run.example || store.save({
   name: paper.name, text: paper.text, provider: run.provider, model: run.model, condition: run.condition, limit: run.limit,
   started: Boolean(run.graph),      // false while the visitor is still at the graph, before the work
-  graph: run.graph || more.graph ? graph : null, title: graph?.title || "", graphSource: run.graphSource, given: run.given, free: [...run.free], lost: run.lost, passed: [...run.passed], cap: run.cap, reviewed: run.reviewed, history, ...more,
+  graph: run.graph || more.graph ? graph : null, title: graph?.title || "", graphSource: run.graphSource, given: run.given, free: [...run.free], lost: run.lost, passed: [...run.passed], cap: run.cap, reviewed: run.reviewed, seen: run.seen, history, ...more,
 });
 
 /* ---- the model reads the paper, and its activities appear one by one */
@@ -434,6 +439,20 @@ function changeGraph(nodes, said, undid) {
   showGraph(inOrder(nodes), said);
 }
 function showGraph(nodes, said) {
+  // What belongs to an activity goes with it when the activities are numbered anew (graph.js, inOrder): the task brief that
+  // the visitor wrote for it, and the brief that the visitor saw at the review. An activity is known again by its kind and
+  // by what the authors did. If these change, or if the activity is taken away, the model drafts its brief again, and the
+  // review before the work shows it.
+  const was = new Map(graph.nodes.map((n) => [n.id, n]));
+  const carried = (byId) => Object.fromEntries(Object.entries(byId).flatMap(([id, value]) => {
+    const old = was.get(id), now = old ? nodes.filter((n) => n.activity_type === old.activity_type && n.name === old.name) : [];
+    return now.length === 1 ? [[now[0].id, value]] : [];
+  }));
+  if (run.given?.briefs && !run.given.passages) {      // not the briefs that came with a paper
+    const briefs = carried(run.given.briefs), rest = Object.fromEntries(Object.entries(run.given).filter(([part]) => part !== "briefs"));
+    run.given = Object.keys(briefs).length ? { ...rest, briefs } : Object.keys(rest).length ? rest : null;
+  }
+  if (run.seen) run.seen = carried(run.seen);
   graph.nodes = nodes;
   run.graphSource = past.length ? "edited" : drawn;
   noteMaterial();
@@ -707,7 +726,7 @@ function touch(id) {
   } else if (ai === "failed") text = "failed";
   else if (ai === "skipped") text = "skipped";
   else if (ai === "unlabeled") text = "not coded";
-  else if (run.reviewing) text = run.flags[id]?.length ? "brief to check" : "brief ready";
+  else if (run.reviewing) text = run.flags[id]?.length ? "brief to check" : run.paused?.unseen?.includes(id) ? "new brief" : "brief ready";
   else if (doing) text = WORDS[doing.purpose]?.[0] || "";
   board.mark(id, { labels, state, text });
 }
@@ -767,12 +786,14 @@ function stopped({ kind, message, node, fresh, skipped }) {
   // An activity has failed: the run waits for the visitor's word before the activities that build on it are skipped.
   const failed = kind === "failed" && [
     `AI could not finish ${typeOf.get(graph.nodes.find((n) => n.id === node).activity_type).name}. ${message.replace(/^[A-Za-z]*Error: /, "")}`,
-    fresh ? "“Try again” starts this activity from its beginning." : "“Try again” asks the model once more and goes on from there.",
+    fresh ? "“Try again” starts this activity from its beginning." : "“Try again” asks the model again and goes on from there.",
     skipped ? `Without it, ${skipped === 1 ? "1 activity that builds on it is" : `${skipped} activities that build on it are`} skipped.` : "",
   ].filter(Boolean).join(" ");
   // The tasks are prepared: the visitor reads the task briefs before AI gets them (run.js, reproduce).
   const review = kind === "review" && [
-    `AI has written a task brief for each of the ${many(graph.nodes.length, "activity", "activities")}. A brief can give away what your paper found.`,
+    // a later pass of the same paper: only the briefs that the visitor has not seen yet
+    (run.paused?.unseen ? `AI has written ${many(run.paused.unseen.length, "new task brief", "new task briefs")}.`
+      : `AI has written a task brief for each of the ${many(graph.nodes.length, "activity", "activities")}.`) + " A brief can give away what your paper found.",
     "In our study, researchers read and corrected every brief before AI got it. Open an activity to read its brief and change it.",
     run.paused?.flagged ? `The check of the pipeline marked ${many(run.paused.flagged, "brief", "briefs")}.` : "",
   ].filter(Boolean).join(" ");
@@ -829,7 +850,7 @@ async function detail(id, step = 0) {
         saved = at;
         for (const m of graph.nodes) touch(m.id);
         stopped(mine.paused = { ...mine.paused, flagged: Object.keys(mine.flags).length });
-        if ($("detail").open && opened === at) await detail(at);
+        if ($("detail").open && opened === at) { await detail(at); say($("detail"), "Saved. AI gets this brief."); }
         saved = null;
       },
     } : null,
@@ -922,7 +943,8 @@ async function finished() {
   $("done-did").textContent = coders.length ? `It wrote ${coders.every((f) => f.ran) ? "and ran " : ""}code in ${many(coders.length, "activity", "activities")}.` : "";
   $("done-how").textContent = run.condition === "human-handoff" ? `In this run, AI built on what ${whose} paper did before (Human-Handoff).`
     : "In this run, AI built on what it did in earlier activities (AI-Alone).";
-  if (run.cap) $("done-how").textContent += ` You limited each study to ${many(run.cap, "simulated participant", "simulated participants")}.`;
+  // only if the limit made a study smaller than AI designed it, as the panel of that study and the folder of the run say it
+  if (run.cap && [...run.state.values()].some((s) => s.limited)) $("done-how").textContent += ` You limited each study to ${many(run.cap, "simulated participant", "simulated participants")}.`;
   $("done-open").textContent = `Open an activity to read what it wrote next to ${whose} paper.`;
   showCast(wrote, facts);
   const cost = run.cost;
@@ -983,6 +1005,7 @@ const acts = {
     if (atWork() && !confirm(`Stop this run?${document.body.dataset.stage === "run" ? " What AI has done so far stays in this browser until you start another paper." : ""}`)) return;
     ++visit;
     ++asked;
+    turning = null;
     ready = Promise.resolve();
     for (const dialog of all("dialog[open]")) dialog.close();
     opened = null;
@@ -1080,7 +1103,7 @@ addEventListener("popstate", (e) => {
   // The selection can already have changed while the last loaded recording is still on screen.
   const view = at === "ask" ? forwardView : {
     at: skipping ? "done" : opening && run?.example?.graph ? "graph" : at,
-    example: run?.example, selection: wanted ?? chosen,
+    example: run?.example, selection: wanted ?? chosen, sample: turning ?? sample,
   };
   if (acts.restart()) {
     forwardView = view;
@@ -1091,7 +1114,7 @@ addEventListener("popstate", (e) => {
 });
 
 // Forward reopens an example locally. Never keep a key or repeat a paid request for navigation.
-function restoreView({ at, example, selection }) {
+function restoreView({ at, example, selection, sample: paperAt }) {
   ++visit;
   if (!example) {
     if (at === "key" || at === "read") return showPaper();
@@ -1099,7 +1122,8 @@ function restoreView({ at, example, selection }) {
   }
   showExample(example);
   // Reuse the ordinary selection and its pending download. Playback waits for it via ready.
-  if (selection !== example.at) choose(selection);
+  if (paperAt !== undefined && paperAt !== example.of) turnTo(paperAt);      // another paper was on its way: it is asked for again
+  else if (selection !== example.at) choose(selection);
   if (at === "graph" || at === "run" || at === "done") playExample(at === "done");      // a replay that was left: its graph
 }
 addEventListener("beforeunload", (e) => { if (atWork()) e.preventDefault(); });
@@ -1115,7 +1139,8 @@ async function backToGraph() {
   await Promise.all(again.map((p) => store.drop(p)));
   if (run !== was) return;
   was.stop();
-  run = new Run({ paper, provider: was.provider, model: was.model, key: was.key, condition: was.condition, limit: was.limit, cap: was.cap, graphSource: was.graphSource, kept, free: kept.map(([key]) => key) });
+  run = new Run({ paper, provider: was.provider, model: was.model, key: was.key, condition: was.condition, limit: was.limit, cap: was.cap, graphSource: was.graphSource, kept, free: kept.map(([key]) => key),
+    given: was.given, reviewed: was.reviewed, seen: was.seen });      // the task briefs that the visitor changed, and those that the visitor has seen
   // the drawing of the graph is replayed from what is kept, so that the folder of the run has it again
   const mine = run;
   try { if (kept.some(([key]) => key.startsWith("graph|"))) await mine.read(); else await mine.begin(); }
@@ -1164,10 +1189,11 @@ async function openLast() {
 }
 async function openExample() {
   const turn = ++visit;
+  turning = null;
   notice("Opening the recording …");
   // If the thumbnail sheet is unavailable, show the paper's text.
   try {
-    const [example, doc] = await Promise.all([recording(chosen), picturedPages(new URL("./example/pages.webp", import.meta.url), ...EXAMPLE_PAGES).catch(() => null)]);
+    const [example, doc] = await Promise.all([recording(chosen), pagesOf(sample)]);
     if (turn !== visit) return;
     paper = { name: example.name, text: example.paper, doc };
     warmUp();
@@ -1179,35 +1205,44 @@ async function openExample() {
 
 function showExample(example) {
   notice();
+  take(example);
+  stage("key");
+  dealPages(paper.doc, $("pages"), paper.text);
+}
+/** This recording is the one that the introduction is about. `paper` is its paper already. */
+function take(example) {
+  turning = null;
+  shelve(example.of);
   chosen = example.at;
   $("example-error").hidden = true;
   introduce(example);
   run = runOf(example);
   history = { prep: [], redo: [] };
   showChoice();
+  showSample();
   showPages();
-  stage("key");
-  dealPages(paper.doc, $("pages"), paper.text);
 }
 
 /* ---- the recordings of the example. Each is a run of the same paper, with the same graph, passages, and briefs, by another
    model or under the other condition (build.py checks that, and names each in the row). The visitor chooses the recording
    with the introduction and at the result. */
 
-const EXAMPLE_PAGES = [24, 6];      // the pages in example/pages.webp, and how many of them in a row
+// The pages of a paper of the example, from its picture. If the picture is unavailable, the page shows the paper's text.
+const pagesOf = (of) => picturedPages(new URL(`./example/${papers[of].folder}pages.webp`, import.meta.url), ...papers[of].pages).catch(() => null);
 const loaded = new Map();      // file -> the recording, from the moment it is asked for
-function recording(i) {
-  const { file } = recordings[i];
+function recording(i, of = sample) {
+  const file = papers[of].folder + papers[of].recordings[i].file;
   if (!loaded.has(file)) {
     loaded.set(file, fetch(new URL(`./example/${file}`, import.meta.url)).then((r) => { if (!r.ok) throw new Error(`The recording could not be loaded (${r.status}).`); return r.json(); })
-      .then((example) => Object.assign(example, { at: i }))      // its place in the row
+      .then((example) => Object.assign(example, { at: i, of }))      // its place in the row, and its paper
       .catch((e) => { loaded.delete(file); throw e; }));
   }
   return loaded.get(file);
 }
 function runOf(example) {
   example.skip = false;      // a recording that was skipped before plays at its own speed again
-  return new Run({ paper, provider: example.provider, model: example.model, condition: example.condition, example, graphSource: example.graph ? "given" : "model" });
+  // lost: what the recorded run used for calls whose answers the recording does not hold, so that its cost is that of the whole run
+  return new Run({ paper, provider: example.provider, model: example.model, condition: example.condition, example, graphSource: example.graph ? "given" : "model", lost: example.lost || null });
 }
 /** The words under "A recorded run." Those that the recording names in `link` lead to the website of the paper. */
 function introduce(example) {
@@ -1223,7 +1258,7 @@ function introduce(example) {
   }
   const at = example.link ? text.indexOf(example.link) : -1;
   $("example-lead").replaceChildren(...(at < 0 ? [text]
-    : [text.slice(0, at), el("a", { href: data.project, target: "_blank", rel: "noopener" }, example.link), text.slice(at + example.link.length)]));
+    : [text.slice(0, at), el("a", { href: example.href || data.project, target: "_blank", rel: "noopener" }, example.link), text.slice(at + example.link.length)]));
   $("example-watch").textContent = example.watch || "Watch AI read it";
 }
 
@@ -1258,15 +1293,78 @@ const showChoice = () => {
   const at = document.activeElement;
   if (at?.matches(".models input:not(:checked)")) at.closest("fieldset").querySelector("input:checked")?.focus({ preventScroll: true });
 };
-if (recordings.length > 1) {
+/** The rows of the recordings of the paper that is shown, with the introduction and with the result. */
+function rows() {
+  for (const row of all("#example-intro .models, #models-done")) row.remove();
+  for (const size of all("#example-copy .lead-size")) size.remove();      // the room for the longest introduction was that of the other paper
+  if (recordings.length < 2) return;
   $("example-copy").before(models("model-intro"));
   $("done-title").before(Object.assign(models("model-done"), { id: "models-done" }));
+}
+rows();
+
+/* ---- the papers of the example. The visitor chooses the paper with the introduction, above the row of its recordings. */
+
+/** The page has the recordings of this paper of the example. */
+function shelve(of) {
+  if (of === undefined || of === sample) return;
+  sample = of;
+  recordings = papers[of].recordings;
+  pairs = paired(recordings);
+  chosen = 0;
+  wanted = null;
+  rows();
+}
+const showSample = () => {
+  const to = turning ?? sample;
+  for (const input of all(".samples input")) input.checked = Number(input.value) === to;
+  const at = document.activeElement;      // as in showChoice: the keyboard does not stay on a choice that is not carried out
+  if (at?.matches(".samples input:not(:checked)")) document.querySelector(".samples input:checked")?.focus({ preventScroll: true });
+};
+if (papers.length > 1) {
+  $("example-intro").querySelector("h2").after(el("fieldset", { className: "chips samples" }, el("legend", { className: "visually-hidden" }, "The paper of the example"),
+    el("div", {}, el("span", { className: "models-word", "aria-hidden": "true" }, "Paper"), ...papers.map((p, i) => el("label", { className: "chip" },
+      el("input", { type: "radio", name: "sample", value: String(i), checked: i === sample, onchange: () => turnTo(i) }), el("span", {}, p.short))))));
+}
+
+/** With the introduction, to another paper of the example: its first recording and the picture of its pages are loaded, and
+    the row of its recordings takes the place of the other one. Of several choices in a row only the last one is carried out.
+    Until the other paper is there, the one on the screen stays, and "Show the activity graph" waits (ready). */
+function turnTo(i) {
+  if (i === (turning ?? sample) || opening || skipping || switching || !run?.example || document.body.dataset.stage !== "key") return showSample();
+  const turn = ++visit;
+  ++asked;      // a recording that was chosen before and is still on its way is not carried out any more
+  $("example-error").hidden = true;
+  if (i === sample) {      // back to the paper that is still there, while the other one was on its way
+    turning = null;
+    ready = Promise.resolve();
+    introduce(run.example);
+    chosen = run.example.at;
+    showChoice();
+    return showSample();
+  }
+  turning = i;
+  showSample();
+  $("example-lead").textContent = `Loading ${papers[i].short} …`;
+  ready = Promise.all([recording(0, i), pagesOf(i)]).then(([example, doc]) => {
+    if (turn !== visit) return;
+    paper = { name: example.name, text: example.paper, doc };
+    take(example);      // the stage stays, and the page where the visitor has scrolled to
+    dealPages(paper.doc, $("pages"), paper.text);
+  }, () => {
+    if (turn !== visit) return;
+    turning = null;
+    showSample();
+    introduce(run.example);
+    $("example-error").textContent = `Could not load ${papers[i].short}. You can still watch ${papers[sample].short}, or check your connection and select the other paper again.`;
+    $("example-error").hidden = false;
+  });
 }
 
 function choose(i) {
   const at = document.body.dataset.stage;
   if (switching) wanted = i;      // arrow keys go through the row: every recording on the way would be loaded, so only the last choice is
-  if (switching || skipping || opening || i === chosen || !run?.example || (at !== "key" && at !== "done")) return showChoice();
+  if (switching || skipping || opening || turning !== null || i === chosen || !run?.example || (at !== "key" && at !== "done")) return showChoice();
   if (at === "done") return switchTo(i);
   // With the introduction: the recording that is going to be watched. Of several choices in a row only the last one is carried
   // out, and whatever comes of it, the row then shows the recording that is there.

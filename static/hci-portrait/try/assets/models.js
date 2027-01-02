@@ -263,7 +263,12 @@ export async function callModel({ provider: id, model, key, messages, signal, on
   }
   out.input += before.input;
   out.output += before.output;
-  if (out.refused) throw new ModelError("refused", `${model} declined to answer.`);
+  if (out.refused) {
+    // A provider can bill a request that the model declined. What it says the request used counts, as for a reply without text.
+    const declined = new ModelError("refused", `${model} declined to answer.`);
+    declined.used = { input: out.input, output: out.output, written: out.written || 0, reread: out.reread || 0 };
+    throw declined;
+  }
   // A reply ends with the reason why it stopped or with the provider's end mark. A stream that closes without either was
   // cut off on the way: what arrived is not the whole reply, so the call counts as a lost connection and is made again.
   if (!out.finish && !out.ended) throw new ModelError("lost", `The connection to ${provider.name} was lost during a reply.`);
