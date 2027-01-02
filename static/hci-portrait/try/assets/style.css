@@ -248,6 +248,7 @@ body.is-over .drop { transform: scale(1.12); border-style: solid; }
 .price { display: grid; gap: 8px; max-width: 215px; }
 .price b, .price small { display: block; } .price b { color: var(--paper); font-size: 18px; } .price small { color: var(--soft-dark); font-size: 13.5px; }
 .price label, .stopped label { font-size: 14px; font-weight: 800; }
+#cap { width: 54px; padding-left: 6px; padding-right: 4px; } #cap::placeholder { color: var(--soft-dark); font-weight: 600; }
 .price input, .stopped input { width: 84px; margin-left: 4px; padding: 6px 8px; border: 1.5px solid #6a6f7b; background: #22252c; font-weight: 700; }
 #dock-run { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.5fr) auto; align-items: stretch; }
 .now { align-self: center; } .label { margin-bottom: 6px; font-size: 13.5px; font-weight: 800; }
@@ -340,8 +341,13 @@ blockquote { margin-top: 9px; padding-left: 13px; border-left: 3px solid var(--g
 .local .row { flex-wrap: wrap; } .local a.line-btn, .dock a.line-btn { text-decoration: none; text-align: center; }
 .side-human .more .text-btn, .side-ai .more .text-btn { white-space: nowrap; }
 dialog.is-small { width: min(600px, 94vw); height: fit-content; max-height: 94vh; background: var(--paper); }
+#share .row { flex-wrap: wrap; } #share-said:empty { display: none; }
 .node-name i, .detail-head h2 i { font-weight: 600; }
 .editor > * { width: 100%; } .editor .field { color: var(--ink); }
+/* the task brief at the review, on the dark side of an activity's panel */
+.brief-editor { display: grid; gap: 12px; margin-bottom: 20px; } .brief-editor h4 { font-size: 17px; } .brief-editor .field { display: grid; gap: 6px; color: var(--paper); }
+.brief-editor textarea { width: 100%; padding: 10px 12px; border: 1.5px solid #6a6f7b; border-radius: 0; background: #22252c; color: var(--paper); font: inherit; font-weight: 500; line-height: 1.45; resize: vertical; }
+.brief-editor .row { align-items: center; gap: 14px; } .brief-editor .flags { display: grid; gap: 6px; margin: 0; padding-left: 18px; color: #f0b27a; font-size: 14.5px; }
 .small-card textarea { width: 100%; padding: 10px 12px; border: 1.5px solid #6a6f7b; border-radius: 0; background: #fff; color: var(--ink); font: inherit; font-weight: 600; line-height: 1.4; resize: vertical; }
 .deps legend { margin-bottom: 6px; font-size: 14px; font-weight: 800; }
 .deps ul { list-style: none; max-height: max(170px, calc(94vh - 520px)); padding: 4px 12px; overflow: auto; border: 1.5px solid #6a6f7b;

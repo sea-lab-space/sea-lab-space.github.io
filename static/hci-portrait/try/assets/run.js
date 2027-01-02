@@ -20,7 +20,7 @@ function gate() {
 }
 
 export class Run {
-  constructor({ paper, provider, model, key = "", condition = "ai-alone", limit = 5, example = null, kept = [], free = [], lost = null, passed = [], graphSource = "model", given = null }) {
+  constructor({ paper, provider, model, key = "", condition = "ai-alone", limit = 5, example = null, kept = [], free = [], lost = null, passed = [], cap = null, reviewed = null, graphSource = "model", given = null }) {
     Object.assign(this, { paper, provider, model, key, condition, limit, example, graphSource });      // graphSource: model, edited, or given
     this.given = given || example?.given || null;      // passages and briefs that came with the paper, by activity
     this.graph = null;
@@ -46,6 +46,13 @@ export class Run {
     this.listeners = {};
     this.failures = [];               // activities that have failed and wait for the visitor's word
     this.passed = new Set(passed);    // the failed activities that the visitor went on without
+    this.cap = cap || null;           // the most participants that a study simulates, if the visitor set a limit (engine/web.py)
+    // The visitor has seen the task briefs before AI gets them. A run that was kept before the page asked for this review has
+    // answers of its activities already, and is not held up.
+    this.reviewed = reviewed ?? [...this.known.keys()].some((key) => key.startsWith("node/"));
+    this.reviewing = null;            // the gate that "Start the work" opens, while the run waits at the review
+    this.briefs = {};                 // the task brief of every activity, as the pipeline has it: { task, background, ... }
+    this.flags = {};                  // by activity: words that its brief shares with the paper's passages about it
   }
 
   on(name, listener) { (this.listeners[name] ||= []).push(listener); return this; }
@@ -270,16 +277,51 @@ export class Run {
     if (!this.example && graph.nodes.some((n) => CODE.has(n.activity_type))) prepareSandbox().catch(() => {});
     for (const n of graph.nodes) this.state.set(n.id, { prepared: gate(), ai: gate(), labels: {}, side: {} });
     const ready = (result) => { for (const id of result?.ready || []) this.state.get(id).prepared.open(); };
-    const prepared = this.finish("prepare", "prepare", { graph, source: this.graphSource, given: this.given }, ready).then((r) => {
-      if (r.status === "failed") throw new Error(r.error);
-      ready(r.result);
-    });
-    await Promise.all([prepared, ...graph.nodes.map(async (n) => {
+    // A visitor's own paper: the run stops when every task is prepared, so that the visitor can read the task briefs, and
+    // change them, before AI gets them. The released pipeline asks for this review (REVIEW.md of its preparation), and in
+    // the paper people did it. Until then no activity starts. A recording was reviewed before it was made.
+    const hold = !this.example && !this.reviewed;
+    const work = Promise.all(graph.nodes.map(async (n) => {
       await this.state.get(n.id).prepared.passed;
       await this.redo(n);
-    })]);
+    }));
+    work.catch(() => {});      // it is awaited below; until then a failure in it is not a loose end
+    let result = await this.prepare(hold ? null : ready);
+    if (hold) {
+      this.reviewing = gate();
+      this.pause("review", "", { flagged: Object.keys(this.flags).length });
+      await this.reviewing.passed;
+      result = this.prepared || result;
+      this.reviewing = null;
+      this.reviewed = true;
+      this.tell("dropped");      // kept with the run, so that it does not ask again when it is opened again
+    }
+    ready(result);
+    await work;
     await this.summarize();
     this.tell("finished");
+  }
+
+  /** The passages and the task brief of every activity (engine/web.py, step_prepare). */
+  async prepare(part) {
+    const r = await this.finish("prepare", "prepare", { graph: this.graph, source: this.graphSource, given: this.given }, part);
+    if (r.status === "failed") throw new Error(r.error);
+    this.briefs = r.result.briefs || {};
+    this.flags = r.result.flags || {};
+    return r.result;
+  }
+  /** At the review, the visitor has changed a task brief: the pipeline gets it in place of the model's draft, as it gets a
+      brief that comes with a paper (given). No model is asked. */
+  async rewrite(id, task, background) {
+    this.given = { ...(this.given || {}), briefs: { ...(this.given?.briefs || {}), [id]: { ...this.briefs[id], task, background } } };
+    this.prepared = await this.prepare(null);
+    this.tell("dropped");
+  }
+  /** "Start the work": the review is over. */
+  proceed() {
+    if (!this.reviewing) return;
+    this.resume();
+    this.reviewing.open();
   }
 
   /** The abstract of the paper that AI's work would make, and the abstract of the paper itself (engine/web.py,
@@ -374,7 +416,7 @@ export class Run {
     let r, value;
     for (;;) {
       this.set(n.id, "ai", "working");
-      r = await this.finish(job, "node", { condition: this.condition, node: n.id });
+      r = await this.finish(job, "node", { condition: this.condition, node: n.id, ...(this.cap ? { cap: this.cap } : {}) });
       endStudy(job);
       value = r.status === "failed" ? "failed" : r.result.status;
       // A failed activity of one's own run: the visitor decides, before the activities that build on it are skipped.

@@ -277,7 +277,7 @@ function otherRun() {
 const remember = (more = {}) => run.example || store.save({
   name: paper.name, text: paper.text, provider: run.provider, model: run.model, condition: run.condition, limit: run.limit,
   started: Boolean(run.graph),      // false while the visitor is still at the graph, before the work
-  graph: run.graph || more.graph ? graph : null, title: graph?.title || "", graphSource: run.graphSource, given: run.given, free: [...run.free], lost: run.lost, passed: [...run.passed], history, ...more,
+  graph: run.graph || more.graph ? graph : null, title: graph?.title || "", graphSource: run.graphSource, given: run.given, free: [...run.free], lost: run.lost, passed: [...run.passed], cap: run.cap, reviewed: run.reviewed, history, ...more,
 });
 
 /* ---- the model reads the paper, and its activities appear one by one */
@@ -335,6 +335,7 @@ function showBoard() {
   stage("graph");
   shown = new Map();
   ownLimit = false;
+  $("cap").value = run.cap || "";
   $("paper-title").textContent = graph.title || paper.name;
   board = new Board($("board"), data, (id) => (document.body.dataset.stage === "graph" ? edit(id) : detail(id)));
   board.labels = run.example?.labels || {};      // the short names that the authors gave the activities of the example
@@ -559,6 +560,7 @@ function edit(id) {            // an activity of the graph, or nothing for a new
 function start() {
   run.condition = run.example?.condition || document.querySelector("input[name=condition]:checked").value;
   run.limit = Number($("limit").value) || 5;
+  run.cap = run.example ? null : Math.max(0, Math.floor(Number($("cap").value))) || null;      // empty: AI decides, as in the paper
   run.began = Date.now();      // the clock counts the work, not the time spent on the graph before it
   work();
 }
@@ -705,6 +707,7 @@ function touch(id) {
   } else if (ai === "failed") text = "failed";
   else if (ai === "skipped") text = "skipped";
   else if (ai === "unlabeled") text = "not coded";
+  else if (run.reviewing) text = run.flags[id]?.length ? "brief to check" : "brief ready";
   else if (doing) text = WORDS[doing.purpose]?.[0] || "";
   board.mark(id, { labels, state, text });
 }
@@ -767,18 +770,26 @@ function stopped({ kind, message, node, fresh, skipped }) {
     fresh ? "“Try again” starts this activity from its beginning." : "“Try again” asks the model once more and goes on from there.",
     skipped ? `Without it, ${skipped === 1 ? "1 activity that builds on it is" : `${skipped} activities that build on it are`} skipped.` : "",
   ].filter(Boolean).join(" ");
-  $("stopped-why").textContent = failed || { user: "Paused. Calls that are already running will still finish.", broken: `Something went wrong. ${message}` }[kind] || message;
+  // The tasks are prepared: the visitor reads the task briefs before AI gets them (run.js, reproduce).
+  const review = kind === "review" && [
+    `AI has written a task brief for each of the ${many(graph.nodes.length, "activity", "activities")}. A brief can give away what your paper found.`,
+    "In our study, researchers read and corrected every brief before AI got it. Open an activity to read its brief and change it.",
+    run.paused?.flagged ? `The check of the pipeline marked ${many(run.paused.flagged, "brief", "briefs")}.` : "",
+  ].filter(Boolean).join(" ");
+  if (review) for (const n of graph.nodes) touch(n.id);
+  $("stopped-why").textContent = failed || review || { user: "Paused. Calls that are already running will still finish.", broken: `Something went wrong. ${message}` }[kind] || message;
   $("stopped-on").hidden = !failed;
   $("stopped-key").hidden = kind !== "account";
   $("stopped-limit").hidden = kind !== "limit";
   if (kind === "limit") $("stopped-limit").querySelector("input").value = Math.ceil(run.limit * 2);
-  $("stopped").querySelector(".go").textContent = kind === "broken" ? "Load the page again" : failed ? "Try again" : "Continue";
+  $("stopped").querySelector(".go").textContent = kind === "broken" ? "Load the page again" : failed ? "Try again" : review ? "Start the work" : "Continue";
 }
 $("stopped").addEventListener("submit", (e) => {
   e.preventDefault();
   const { kind } = $("stopped").dataset, key = $("stopped-key").querySelector("input");
   if (kind === "broken") return location.reload();
   if (kind === "failed") return run.settle(true);
+  if (kind === "review") { if ($("detail").open) $("detail").close(); run.proceed(); for (const n of graph.nodes) touch(n.id); return; }
   const changes = {};
   if (kind === "account") { if (!key.value.trim()) return key.focus(); changes.key = key.value.trim(); key.value = ""; }
   if (kind === "limit") changes.limit = Number($("stopped-limit").querySelector("input").value) || run.limit * 2;
@@ -788,14 +799,17 @@ $("stopped").addEventListener("submit", (e) => {
 
 /* ---- one activity side by side */
 
+let saved = null;      // the activity whose task brief the visitor has just saved, while its panel is drawn again
 async function detail(id, step = 0) {
   if (switching || !run) return;
   const mine = run;
   const ids = [...board.at].sort(([, a], [, b]) => a.col - b.col || a.y - b.y).map(([k]) => k);
   const at = ids[(ids.indexOf(id) + step + ids.length) % ids.length], n = graph.nodes.find((m) => m.id === at), s = run.state.get(at);
-  const prepared = await Promise.race([s.prepared.passed.then(() => true), pause(50)]);
+  const prepared = mine.reviewing ? true : await Promise.race([s.prepared.passed.then(() => true), pause(50)]);
   if (mine !== run) return;
   const view = prepared ? await mine.view(at) : null;
+  // a study that the visitor's limit made smaller than AI designed it says so where its participants are listed
+  if (view && mine.cap && Number(view.design?.participant_count) > view.people.length && view.people.length) view.limited = `You limited each study to ${many(mine.cap, "participant", "participants")}. AI designed this one for ${view.design.participant_count}.`;
   if (mine !== run) return;
   const earlier = otherRun();
   $("detail").className = "";
@@ -806,12 +820,27 @@ async function detail(id, step = 0) {
     paper: run.example ? "The paper" : "Your paper", label: board.labels[at],
     node: n, type: typeOf.get(n.activity_type), dims: data.dimensions[n.activity_type], view, labels: s.labels, state: s.side.ai?.value, error: s.side.ai?.error || "",
     codebook: `${data.codebook}#${n.activity_type}`, go: (by) => detail(at, by),
+    // at the review: the task brief of this activity, which the visitor can change (run.js, rewrite)
+    review: mine.reviewing && mine.briefs[at] ? {
+      brief: mine.briefs[at], flags: mine.flags[at] || [], said: saved === at ? "Saved. AI gets this brief." : "",
+      save: async (task, background) => {
+        await mine.rewrite(at, task, background);
+        if (run !== mine) return;
+        saved = at;
+        for (const m of graph.nodes) touch(m.id);
+        stopped(mine.paused = { ...mine.paused, flagged: Object.keys(mine.flags).length });
+        if ($("detail").open && opened === at) await detail(at);
+        saved = null;
+      },
+    } : null,
     again: () => {
       if (switching) return;
       if (run.paused?.kind === "failed" && run.paused.node === at) return run.settle(true);
       if (run.paused || run.failures.length) return;      // the run waits for a word on another activity first
       const worker = run;
       if (run.rested) { run.began += Date.now() - run.rested; run.rested = 0; }
+      active.clear();      // the steps of the run that ended, of which the abstract has no activity that would take it away
+      focus = null;
       stage("run");
       clearInterval(clock);
       clock = setInterval(tick, 250);
@@ -893,6 +922,7 @@ async function finished() {
   $("done-did").textContent = coders.length ? `It wrote ${coders.every((f) => f.ran) ? "and ran " : ""}code in ${many(coders.length, "activity", "activities")}.` : "";
   $("done-how").textContent = run.condition === "human-handoff" ? `In this run, AI built on what ${whose} paper did before (Human-Handoff).`
     : "In this run, AI built on what it did in earlier activities (AI-Alone).";
+  if (run.cap) $("done-how").textContent += ` You limited each study to ${many(run.cap, "simulated participant", "simulated participants")}.`;
   $("done-open").textContent = `Open an activity to read what it wrote next to ${whose} paper.`;
   showCast(wrote, facts);
   const cost = run.cost;
@@ -913,6 +943,7 @@ async function finished() {
   if ($("models-done")) $("models-done").hidden = !several;
   $("spoken").textContent = (several ? `${recordings[chosen].label}. ` : "") + $("done-title").textContent;
   document.querySelector("[data-act=bundle]").hidden = Boolean(run.example);      // the folder of a run is for one's own paper
+  $("share-run").hidden = Boolean(run.example);
   skipped();
   const changed = switching;      // this result takes the place of another recording's, which was on the screen until now
   switching = false;
@@ -937,6 +968,8 @@ const download = async (name, making) => {
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 };
 const slug = () => (graph.title || paper.name).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "paper";
+// the file of a run that is shared: compressed where the browser can do it, to about a quarter, which an e-mail takes more easily
+const shared = () => `${slug()}-run.json${globalThis.CompressionStream ? ".gz" : ""}`;
 
 /* ---- buttons */
 
@@ -981,6 +1014,24 @@ const acts = {
   picture: () => download(`${slug()}-you-and-ai.png`, savePicture({ board, data, title: graph.title || paper.name, line: poster, by: `${run.example?.label || run.model} (${CONDITION[run.condition]})` })),
   bundle: () => download(`${slug()}-you-and-ai.zip`, run.bundle().then((zip) => new Blob([zip], { type: "application/zip" }))),
   local: () => $("local").showModal(),
+  // A visitor shares a run with us. The page sends nothing: it saves a file, and the e-mail is the visitor's own.
+  share: () => {
+    const title = graph.title || paper.name, file = shared();
+    const words = ["Hello,", "", `I would like to share a run of “Are You Doomed by AI?” with you. The file ${file} is attached.`, "", `Paper: ${title}`,
+      `Model: ${run.model}, ${CONDITION[run.condition]}`, "Link to the paper and its license: ", "",
+      "I am the first author or the corresponding author. All authors agree, and the paper and this run can be shown in public.", ""].join("\n");
+    $("share-mail").href = `mailto:${$("share").dataset.to}?subject=${encodeURIComponent(`A run to share: ${title}`)}&body=${encodeURIComponent(words)}`;
+    $("share-said").textContent = "";
+    $("share").showModal();
+  },
+  "share-save": async () => {      // what the page has kept of this run (store.js): its record and its answers. The key is not kept.
+    const text = JSON.stringify({ saved: new Date().toISOString(), run: { last: await store.saved() }, answers: Object.fromEntries(await store.answers()) });
+    let blob = new Blob([text], { type: "application/json" });
+    if (globalThis.CompressionStream) blob = new Blob([await new Response(blob.stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer()], { type: "application/gzip" });
+    await download(shared(), blob);
+    $("share-said").textContent = `Saved ${shared()} to your downloads. Attach it to the e-mail.`;
+  },
+  "close-share": () => $("share").close(),
   "close-local": () => $("local").close(),
   "copy-local": async () => {
     const lines = all("#local-commands code").map((c) => c.textContent).join("\n");
@@ -1064,7 +1115,7 @@ async function backToGraph() {
   await Promise.all(again.map((p) => store.drop(p)));
   if (run !== was) return;
   was.stop();
-  run = new Run({ paper, provider: was.provider, model: was.model, key: was.key, condition: was.condition, limit: was.limit, graphSource: was.graphSource, kept, free: kept.map(([key]) => key) });
+  run = new Run({ paper, provider: was.provider, model: was.model, key: was.key, condition: was.condition, limit: was.limit, cap: was.cap, graphSource: was.graphSource, kept, free: kept.map(([key]) => key) });
   // the drawing of the graph is replayed from what is kept, so that the folder of the run has it again
   const mine = run;
   try { if (kept.some(([key]) => key.startsWith("graph|"))) await mine.read(); else await mine.begin(); }

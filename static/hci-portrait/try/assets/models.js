@@ -21,6 +21,10 @@ export const PROVIDERS = {
   google: {
     name: "Google", format: "google", url: "https://generativelanguage.googleapis.com/v1beta/models/",
     models: { "gemini-4-carbon": [4, 20], "gemini-4-neon": [3, 15], "gemini-3.1-pro-preview": [2, 12] },
+    // The Gemini 4 models think for long, and one request gives at most 65,536 tokens, thinking included. Asked again with
+    // the mark that a request returned, such a model goes on where it stopped ("long decode" in Google's documentation, which
+    // names these models), up to this many tokens for the whole reply. Without it, a reply that needs more ends with no text.
+    long: { "gemini-4-carbon": 262144, "gemini-4-neon": 262144 },
   },
   deepseek: {
     name: "DeepSeek", format: "openai", url: "https://api.deepseek.com/chat/completions",
@@ -149,19 +153,22 @@ const FORMATS = {
     },
   },
   google: {
-    request: (p, model, key, messages) => ({
+    request: (p, model, key, messages, most, mark) => ({
       url: p.url + encodeURIComponent(model) + ":streamGenerateContent?alt=sse", headers: { "x-goog-api-key": key },
       // No tool is offered, and the model is told not to call one: asked to write a script that calls functions, a Gemini
       // model may try a function call instead, and then stops without text (MALFORMED_FUNCTION_CALL).
       body: {
         contents: messages.map((m) => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.content }] })),
         toolConfig: { functionCallingConfig: { mode: "NONE" } },
+        ...(p.long?.[model] ? { generationConfig: { maxOutputTokens: p.long[model] } } : {}),
+        ...(mark ? { continuationToken: mark } : {}),      // the next part of a reply: the same request, with the mark of the part before
       },
     }),
     read(e, out) {
       const c = e.candidates?.[0];
       for (const part of c?.content?.parts || []) if (part.text && !part.thought) out.text += part.text;
       if (c?.finishReason) out.finish = c.finishReason;
+      if (c?.continuationToken) out.mark = c.continuationToken;
       if (e.promptFeedback?.blockReason) out.refused = true;
       const u = e.usageMetadata;
       if (u) { out.input = u.promptTokenCount || 0; out.output = (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0); }
@@ -216,33 +223,46 @@ async function send(provider, key, { url, headers, body }, signal) {
 /** One model call. onText gets the reply so far. Returns { text, model, finish, input, output, ms }. */
 export async function callModel({ provider: id, model, key, messages, signal, onText }) {
   const provider = PROVIDERS[id], format = FORMATS[provider.format], began = performance.now();
-  const request = format.request(provider, model, key, messages, await maxTokens(provider, model, key, signal));
-  let response;
-  try {
-    response = await send(provider, key, request, signal);
-  } catch (e) {
-    if (e.name === "AbortError") throw e;
-    throw new ModelError("lost", `The browser could not reach ${provider.name}. Check the connection and any extension that blocks requests.`);
-  }
-  if (!response.ok) throw await problem(response, provider, model, key);
+  const most = await maxTokens(provider, model, key, signal);
   const out = { text: "", model, finish: "", input: 0, output: 0, refused: false };
-  try {
-    for await (const event of streamed(response)) {
-      const error = event.error || event.choices?.[0]?.error;
-      if (error) {
-        const words = typeof error === "string" ? error : `${error.type || ""} ${error.message || ""}`, busy = /rate_limit|overloaded/i.test(words);
-        throw new ModelError(busy ? "busy" : "lost", (busy
-          ? `${provider.name} is busy or limits how fast this key can ask.`
-          : `${provider.name} stopped with an error.`) + said(provider, words, key));
-      }
-      const before = out.text.length;
-      format.read(event, out);
-      if (out.text.length > before) onText?.(out.text);
+  // A reply can come in several parts (PROVIDERS.google.long): a request that ends with CONTINUATION and a mark is followed by
+  // the same request with that mark, and the text of the parts is joined. Every part is paid for, so their tokens add up.
+  const before = { input: 0, output: 0 };      // what the parts before the current one used
+  for (let mark = "", part = 0; ; part++) {
+    const request = format.request(provider, model, key, messages, most, mark);
+    let response;
+    try {
+      response = await send(provider, key, request, signal);
+    } catch (e) {
+      if (e.name === "AbortError") throw e;
+      throw new ModelError("lost", `The browser could not reach ${provider.name}. Check the connection and any extension that blocks requests.`);
     }
-  } catch (e) {
-    if (e.name === "AbortError" || e instanceof ModelError) throw e;
-    throw new ModelError("lost", `The connection to ${provider.name} was lost during a reply.`);
+    if (!response.ok) throw await problem(response, provider, model, key);
+    Object.assign(out, { finish: "", mark: "", input: 0, output: 0 });
+    try {
+      for await (const event of streamed(response)) {
+        const error = event.error || event.choices?.[0]?.error;
+        if (error) {
+          const words = typeof error === "string" ? error : `${error.type || ""} ${error.message || ""}`, busy = /rate_limit|overloaded/i.test(words);
+          throw new ModelError(busy ? "busy" : "lost", (busy
+            ? `${provider.name} is busy or limits how fast this key can ask.`
+            : `${provider.name} stopped with an error.`) + said(provider, words, key));
+        }
+        const length = out.text.length;
+        format.read(event, out);
+        if (out.text.length > length) onText?.(out.text);
+      }
+    } catch (e) {
+      if (e.name === "AbortError" || e instanceof ModelError) throw e;
+      throw new ModelError("lost", `The connection to ${provider.name} was lost during a reply.`);
+    }
+    if (out.finish !== "CONTINUATION" || !out.mark || out.refused || part >= 15) break;
+    before.input += out.input;
+    before.output += out.output;
+    mark = out.mark;
   }
+  out.input += before.input;
+  out.output += before.output;
   if (out.refused) throw new ModelError("refused", `${model} declined to answer.`);
   // A reply ends with the reason why it stopped or with the provider's end mark. A stream that closes without either was
   // cut off on the way: what arrived is not the whole reply, so the call counts as a lost connection and is made again.
@@ -260,6 +280,6 @@ export async function callModel({ provider: id, model, key, messages, signal, on
     empty.used = { input: out.input, output: out.output, written: out.written || 0, reread: out.reread || 0 };
     throw empty;
   }
-  const { refused, ended, ...reply } = out;
+  const { refused, ended, mark, ...reply } = out;
   return { ...reply, ms: Math.round(performance.now() - began) };
 }
