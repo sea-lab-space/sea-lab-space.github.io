@@ -127,8 +127,18 @@ export class Run {
         if (e.kind === "empty") {
           for (const part of PARTS) { empties[part] += e.used?.[part] || 0; this[part] += e.used?.[part] || 0; }
           this.tell("spent");
-          if (++empty > 2) return kept({ error: e.message });
-          continue;
+          // A reply that used up all the tokens it may have before any text (a model that thinks to the end) costs as much as
+          // a long reply, every time. The page does not repeat such a call by itself: the visitor decides.
+          const spent = /^(MAX_TOKENS|length|max_tokens)$/.test(e.finish || "");
+          if (++empty <= 2 && !spent) continue;
+          // A participant's turn without text. The released pipeline gets the empty text from its provider and goes on by its
+          // own rules: a participant who uses a system is asked to try again (studies.py). So the page hands the empty turn
+          // to the pipeline. Only for Gemini, which does this when it tries to call a function in place of writing, and which
+          // takes a conversation with an empty turn; another provider may refuse one. For every other call, a reply without
+          // text is a failure.
+          if (m.purpose === "participant" && this.provider === "google") return kept({ text: "", model: this.model, finish: e.finish || "", input: 0, output: 0, ms: 0 });
+          const cost = spent ? dollars(this.provider, this.model, e.used?.input || 0, e.used?.output || 0, e.used?.written || 0, e.used?.reread || 0) : null;
+          return kept({ error: e.message + (spent ? ` The page did not try again by itself${cost ? `: one such reply costs about $${cost.toFixed(2)}` : ""}.` : "") });
         }
         if (e.kind === "account") this.pause("account", e.message);
         else if (e.kind === "busy") {
@@ -194,6 +204,14 @@ export class Run {
       for (const part of PARTS) this[part] += (a[part] || 0) + (a.empties?.[part] || 0);
     }
     this.tell("spent");
+  }
+
+  /** A run that is opened again: the pipeline gets all kept answers at once, and they count at once as what the run has
+      cost. The page is back where it was without a step taking its time, and without the cost going up again as if it
+      were paid again. */
+  async recall() {
+    this.recount("");
+    await python("learn_many", JSON.stringify(Object.fromEntries(this.known)));
   }
 
   /** Skips a recording to its end: the pipeline gets all recorded replies at once, and its steps run through without waiting. */
@@ -341,7 +359,8 @@ export class Run {
     }
     for (const step of ["node", "convert", "label"]) {
       const job = `${step}/${this.condition}/${d}|`;
-      for (const key of [...this.asked.keys()]) if (key.startsWith(job)) drop(key);
+      // the kept answers too: after the run was opened again, the page has not asked for them itself (recall)
+      for (const key of new Set([...this.asked.keys(), ...this.known.keys()])) if (key.startsWith(job)) drop(key);
       await Promise.all([python("forget", job), store.drop(job)]);
     }
   }
